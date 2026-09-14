@@ -26,6 +26,8 @@ const CATEGORIAS_VALIDAS = new Set([
     "Baby Shower",
     "Infantiles",
     "Bautizos",
+    "Primera Comunión",
+    "Confirmación",
     "Religiosa",
     "Matrimonios",
     "Quinceañeras",
@@ -285,17 +287,45 @@ productoForm.addEventListener("submit", async (evento) => {
     await cargarProductos();
 });
 
+async function optimizarImagen(archivo) {
+    if (!archivo.type.startsWith("image/")) return archivo;
+
+    const bitmap = await createImageBitmap(archivo);
+    const maximo = 1400;
+    const escala = Math.min(1, maximo / Math.max(bitmap.width, bitmap.height));
+    const ancho = Math.max(1, Math.round(bitmap.width * escala));
+    const alto = Math.max(1, Math.round(bitmap.height * escala));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = ancho;
+    canvas.height = alto;
+
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.drawImage(bitmap, 0, 0, ancho, alto);
+    bitmap.close?.();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+    if (!blob) return archivo;
+
+    return new File([blob], "producto.webp", { type: "image/webp" });
+}
+
 async function subirFotos(archivos) {
     const urls = [];
 
-    for (const archivo of archivos) {
-        const extension = (archivo.name.split(".").pop() || "jpg").toLowerCase();
-        const nombre = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    for (let i = 0; i < archivos.length; i++) {
+        const archivoOriginal = archivos[i];
+        mensajeProducto.textContent = `Optimizando y subiendo foto ${i + 1} de ${archivos.length}...`;
+
+        let archivo = archivoOriginal;
+        try { archivo = await optimizarImagen(archivoOriginal); } catch (error) { console.warn("No se pudo optimizar la imagen, se subirá original:", error); }
+
+        const nombre = `${Date.now()}-${crypto.randomUUID()}.webp`;
         const ruta = `catalogo/${nombre}`;
 
         const { error } = await supabaseClient.storage
             .from("productos")
-            .upload(ruta, archivo, { cacheControl: "3600", upsert: false });
+            .upload(ruta, archivo, { cacheControl: "31536000", contentType: archivo.type || "image/webp", upsert: false });
 
         if (error) {
             console.error("ERROR STORAGE:", error);
@@ -343,7 +373,7 @@ async function cargarProductos() {
         item.innerHTML = `
             <div class="producto-miniatura">
                 <img src="${escaparAtributo(imagenes[0] || "")}" alt="" style="object-position:${x}% ${y}%;">
-                <img class="producto-logo-mini" src="imagenes/logo-maile.png" alt="">
+                <img class="producto-logo-mini" src="imagenes/logo-maile.webp" alt="">
             </div>
             <div>
                 <h3></h3>

@@ -21,6 +21,8 @@ const CATEGORIAS_PRIORIDAD = [
     "Baby Shower",
     "Infantiles",
     "Bautizos",
+    "Primera Comunión",
+    "Confirmación",
     "Religiosa",
     "Matrimonios",
     "Quinceañeras",
@@ -71,7 +73,6 @@ async function cargarProductos() {
         }
 
         renderizarCatalogo();
-        precargarPortadasVisibles();
 
     } catch (error) {
         console.error("ERROR CARGANDO CATÁLOGO:", error);
@@ -154,43 +155,85 @@ function ordenarProductosPorCategoria(lista) {
         });
 }
 
+function categoriaPrincipal(producto) {
+    let mejor = "Otros";
+    let prioridad = CATEGORIAS_PRIORIDAD.length;
+
+    producto.etiquetas.forEach((etiqueta) => {
+        const indice = CATEGORIAS_PRIORIDAD.indexOf(etiqueta);
+        if (indice !== -1 && indice < prioridad) {
+            prioridad = indice;
+            mejor = etiqueta;
+        }
+    });
+
+    return mejor;
+}
+
 function renderizarCatalogo() {
     catalogo.innerHTML = "";
     let cantidad = 0;
+    let grupoAnterior = null;
 
     productos.forEach((producto, indice) => {
         if (!producto.imagenes.length) return;
         cantidad++;
 
-        const publicacion = document.createElement("button");
-        publicacion.type = "button";
-        publicacion.className = "publicacion";
-        publicacion.dataset.indice = indice;
-        publicacion.setAttribute("aria-label", `Abrir ${producto.titulo}`);
+        const grupo = categoriaPrincipal(producto);
+        if (grupo !== grupoAnterior) {
+            const encabezado = document.createElement("h2");
+            encabezado.className = "grupo-categoria";
+            encabezado.textContent = grupo;
+            catalogo.appendChild(encabezado);
+            grupoAnterior = grupo;
+        }
+
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "producto-lista";
+
+        const botonFoto = document.createElement("button");
+        botonFoto.type = "button";
+        botonFoto.className = "miniatura-catalogo";
+        botonFoto.dataset.indice = indice;
+        botonFoto.setAttribute("aria-label", `Ver detalles de ${producto.titulo}`);
 
         const foto = document.createElement("img");
         foto.className = "foto-producto";
         foto.src = producto.imagenes[0];
         foto.alt = producto.titulo;
-        foto.loading = indice < 4 ? "eager" : "lazy";
+        foto.loading = indice === 0 ? "eager" : "lazy";
         foto.decoding = "async";
-        foto.fetchPriority = indice < 2 ? "high" : "auto";
+        foto.fetchPriority = indice === 0 ? "high" : "auto";
         foto.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
 
         const logo = document.createElement("img");
         logo.className = "logo-marca";
-        logo.src = "imagenes/logo-maile.png";
+        logo.src = "imagenes/logo-maile.webp";
         logo.alt = "";
-        logo.loading = "eager";
         logo.decoding = "async";
         logo.setAttribute("aria-hidden", "true");
 
-        const texto = document.createElement("span");
-        texto.className = "ver-detalle";
-        texto.textContent = "Toca para ver";
+        botonFoto.append(foto, logo);
 
-        publicacion.append(foto, logo, texto);
-        catalogo.appendChild(publicacion);
+        const info = document.createElement("div");
+        info.className = "producto-lista-info";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = producto.titulo;
+
+        const precio = document.createElement("p");
+        precio.className = "precio-lista";
+        precio.textContent = formatearPrecio(producto.precio);
+
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = "boton-detalles";
+        boton.dataset.indice = indice;
+        boton.textContent = "Más detalles";
+
+        info.append(titulo, precio, boton);
+        tarjeta.append(botonFoto, info);
+        catalogo.appendChild(tarjeta);
     });
 
     if (!cantidad) {
@@ -199,10 +242,10 @@ function renderizarCatalogo() {
 }
 
 catalogo?.addEventListener("click", (evento) => {
-    const publicacion = evento.target.closest(".publicacion");
-    if (!publicacion) return;
+    const disparador = evento.target.closest(".boton-detalles, .miniatura-catalogo");
+    if (!disparador) return;
 
-    const indice = Number(publicacion.dataset.indice);
+    const indice = Number(disparador.dataset.indice);
     if (Number.isNaN(indice)) return;
 
     abrirPublicacion(indice);
@@ -364,7 +407,7 @@ function precargarFotosAlrededor() {
     const producto = productos[productoActual];
     if (!producto) return;
 
-    const indices = [fotoActual + 1, fotoActual - 1, fotoActual + 2];
+    const indices = [fotoActual + 1, fotoActual - 1];
     indices.forEach((indice) => {
         if (indice >= 0 && indice < producto.imagenes.length) {
             precargarImagen(producto.imagenes[indice]);
@@ -372,16 +415,6 @@ function precargarFotosAlrededor() {
     });
 }
 
-function precargarPortadasVisibles() {
-    const trabajo = () => {
-        productos.slice(0, 8).forEach((producto) => {
-            if (producto.imagenes[0]) precargarImagen(producto.imagenes[0]);
-        });
-    };
-
-    if ("requestIdleCallback" in window) requestIdleCallback(trabajo, { timeout: 1500 });
-    else setTimeout(trabajo, 700);
-}
 
 function actualizarWhatsapp(producto) {
     const foto = producto.imagenes[fotoActual];

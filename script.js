@@ -180,11 +180,21 @@ function renderizarCatalogo() {
         cantidad++;
 
         const grupo = categoriaPrincipal(producto);
+
         if (grupo !== grupoAnterior) {
+            const cabecera = document.createElement("div");
+            cabecera.className = "grupo-categoria-wrap";
+
             const encabezado = document.createElement("h2");
             encabezado.className = "grupo-categoria";
             encabezado.textContent = grupo;
-            catalogo.appendChild(encabezado);
+
+            const linea = document.createElement("span");
+            linea.className = "grupo-categoria-linea";
+            linea.setAttribute("aria-hidden", "true");
+
+            cabecera.append(encabezado, linea);
+            catalogo.appendChild(cabecera);
             grupoAnterior = grupo;
         }
 
@@ -201,7 +211,7 @@ function renderizarCatalogo() {
         foto.className = "foto-producto";
         foto.src = producto.imagenes[0];
         foto.alt = producto.titulo;
-        foto.loading = indice === 0 ? "eager" : "lazy";
+        foto.loading = indice < 2 ? "eager" : "lazy";
         foto.decoding = "async";
         foto.fetchPriority = indice === 0 ? "high" : "auto";
         foto.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
@@ -218,6 +228,10 @@ function renderizarCatalogo() {
         const info = document.createElement("div");
         info.className = "producto-lista-info";
 
+        const kicker = document.createElement("p");
+        kicker.className = "producto-kicker";
+        kicker.textContent = "VELAS MAILE";
+
         const titulo = document.createElement("h3");
         titulo.textContent = producto.titulo;
 
@@ -225,13 +239,23 @@ function renderizarCatalogo() {
         precio.className = "precio-lista";
         precio.textContent = formatearPrecio(producto.precio);
 
+        const etiquetas = document.createElement("div");
+        etiquetas.className = "etiquetas-lista";
+
+        producto.etiquetas.slice(0, 3).forEach((etiqueta) => {
+            const chip = document.createElement("span");
+            chip.className = "etiqueta-lista";
+            chip.textContent = etiqueta;
+            etiquetas.appendChild(chip);
+        });
+
         const boton = document.createElement("button");
         boton.type = "button";
         boton.className = "boton-detalles";
         boton.dataset.indice = indice;
-        boton.textContent = "Más detalles";
+        boton.textContent = "Ver detalles";
 
-        info.append(titulo, precio, boton);
+        info.append(kicker, titulo, precio, etiquetas, boton);
         tarjeta.append(botonFoto, info);
         catalogo.appendChild(tarjeta);
     });

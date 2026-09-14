@@ -291,7 +291,7 @@ async function optimizarImagen(archivo) {
     if (!archivo.type.startsWith("image/")) return archivo;
 
     const bitmap = await createImageBitmap(archivo);
-    const maximo = 1400;
+    const maximo = 1200;
     const escala = Math.min(1, maximo / Math.max(bitmap.width, bitmap.height));
     const ancho = Math.max(1, Math.round(bitmap.width * escala));
     const alto = Math.max(1, Math.round(bitmap.height * escala));
@@ -304,7 +304,7 @@ async function optimizarImagen(archivo) {
     ctx.drawImage(bitmap, 0, 0, ancho, alto);
     bitmap.close?.();
 
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.78));
     if (!blob) return archivo;
 
     return new File([blob], "producto.webp", { type: "image/webp" });

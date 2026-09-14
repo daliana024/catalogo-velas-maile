@@ -8,498 +8,1497 @@ const imagenGrande = document.getElementById("imagenGrande");
 const indicadores = document.getElementById("indicadores");
 const botonWhatsapp = document.getElementById("botonWhatsapp");
 const carrusel = document.getElementById("carrusel");
-const flechaIzquierda = document.querySelector(".flecha-izquierda");
-const flechaDerecha = document.querySelector(".flecha-derecha");
 
-/*
-   ORDEN AUTOMÁTICO DEL CATÁLOGO
-   Las categorías cercanas quedan juntas.
-   Si un producto tiene varias etiquetas, se usa la primera
-   que aparezca en esta lista solo para decidir su posición.
-*/
-const CATEGORIAS_PRIORIDAD = [
-    "Baby Shower",
-    "Infantiles",
-    "Bautizos",
-    "Primera Comunión",
-    "Confirmación",
-    "Religiosa",
-    "Matrimonios",
-    "Quinceañeras",
-    "Cumpleaños",
-    "Graduaciones",
-    "Corporativas",
-    "Cabos de año",
-    "Personalizadas"
-];
+const flechaIzquierda =
+    document.querySelector(".flecha-izquierda");
 
-const CATEGORIAS_VALIDAS = new Set(CATEGORIAS_PRIORIDAD);
+const flechaDerecha =
+    document.querySelector(".flecha-derecha");
+
 
 let productos = [];
 let productoActual = 0;
 let fotoActual = 0;
+
+let inicioX = 0;
+let inicioY = 0;
+
 let estadoModalAgregado = false;
-let inicioPointerX = 0;
-let inicioPointerY = 0;
-let pointerActivo = false;
-let ultimoCambioFoto = 0;
-const CACHE_IMAGENES = new Set();
+
+
+/* =====================================
+   ORDEN DE CATEGORÍAS
+===================================== */
+
+const prioridadCategorias = [
+
+    "Baby Shower",
+
+    "Infantiles",
+
+    "Bautizos",
+
+    "Primera Comunión",
+
+    "Confirmación",
+
+    "Religiosa",
+
+    "Matrimonios",
+
+    "Quinceañeras",
+
+    "Cumpleaños",
+
+    "Graduaciones",
+
+    "Corporativas",
+
+    "Cabos de año",
+
+    "Personalizadas"
+
+];
+
+
+/* =====================================
+   INICIAR
+===================================== */
 
 cargarProductos();
 
+
+/* =====================================
+   CARGAR PRODUCTOS
+===================================== */
+
 async function cargarProductos() {
-    if (!catalogo) return;
-    catalogo.innerHTML = '<div class="mensaje-catalogo">Cargando catálogo...</div>';
+
+    catalogo.innerHTML = `
+        <div class="mensaje-catalogo">
+            Cargando catálogo...
+        </div>
+    `;
 
     try {
-        if (typeof supabaseClient === "undefined") {
-            throw new Error("No se pudo conectar con Supabase.");
+
+        const { data, error } =
+            await supabaseClient
+                .from("productos")
+                .select(
+                    "id,titulo,precio,descripcion,etiquetas,imagenes,orden,posicion_x,posicion_y,created_at"
+                )
+                .order(
+                    "orden",
+                    {
+                        ascending: true
+                    }
+                );
+
+
+        if (error) {
+            throw error;
         }
 
-        const { data, error } = await supabaseClient
-            .from("productos")
-            .select("id,titulo,precio,descripcion,etiquetas,imagenes,orden,posicion_x,posicion_y,created_at")
-            .order("orden", { ascending: true })
-            .order("created_at", { ascending: false });
 
-        if (error) throw error;
+        productos =
+            (data || [])
+                .map(normalizarProducto);
 
-        productos = (data || []).map(normalizarProducto);
-        productos = ordenarProductosPorCategoria(productos);
 
-        if (!productos.length) {
-            catalogo.innerHTML = '<div class="mensaje-catalogo">No hay productos publicados todavía.</div>';
+        if (
+            productos.length === 0
+        ) {
+
+            catalogo.innerHTML = `
+                <div class="mensaje-catalogo">
+                    No hay productos publicados todavía.
+                </div>
+            `;
+
             return;
         }
+
+
+        ordenarProductos();
 
         renderizarCatalogo();
 
     } catch (error) {
-        console.error("ERROR CARGANDO CATÁLOGO:", error);
-        catalogo.innerHTML = `<div class="mensaje-catalogo">No se pudo cargar el catálogo.<br><small>${escaparHTML(error.message || "Error de conexión")}</small></div>`;
+
+        console.error(
+            "Error cargando catálogo:",
+            error
+        );
+
+
+        catalogo.innerHTML = `
+            <div class="mensaje-catalogo">
+                No se pudo cargar el catálogo.
+            </div>
+        `;
+
     }
+
 }
+
+
+/* =====================================
+   NORMALIZAR PRODUCTO
+===================================== */
 
 function normalizarProducto(producto) {
+
     return {
-        id: producto.id,
-        titulo: producto.titulo || "Vela Maile",
-        precio: Number(producto.precio) || 0,
-        etiquetas: normalizarEtiquetas(producto.etiquetas),
-        imagenes: convertirALista(producto.imagenes),
-        empaque: producto.descripcion || "Sin especificar",
-        orden: Number(producto.orden) || 0,
-        posicion_x: limitarPorcentaje(producto.posicion_x ?? 50),
-        posicion_y: limitarPorcentaje(producto.posicion_y ?? 50),
-        created_at: producto.created_at || ""
+
+        id:
+            producto.id,
+
+        titulo:
+            producto.titulo ||
+            "Vela Maile",
+
+        precio:
+            Number(producto.precio) ||
+            0,
+
+        etiquetas:
+            convertirALista(
+                producto.etiquetas
+            ),
+
+        imagenes:
+            convertirALista(
+                producto.imagenes
+            ),
+
+        empaque:
+            producto.descripcion ||
+            producto.empaque ||
+            "Sin especificar",
+
+        orden:
+            Number(producto.orden) ||
+            0,
+
+        posicion_x:
+            limitarPorcentaje(
+                producto.posicion_x ??
+                50
+            ),
+
+        posicion_y:
+            limitarPorcentaje(
+                producto.posicion_y ??
+                50
+            )
+
     };
+
 }
 
-function normalizarEtiquetas(valor) {
-    const lista = convertirALista(valor)
-        .map((x) => String(x || "").trim())
-        .filter(Boolean)
-        .filter((x) => CATEGORIAS_VALIDAS.has(x));
 
-    return [...new Set(lista)];
-}
+/* =====================================
+   CONVERTIR A LISTA
+===================================== */
 
 function convertirALista(valor) {
-    if (Array.isArray(valor)) return valor;
-    if (!valor) return [];
 
-    if (typeof valor === "string") {
-        try {
-            const convertido = JSON.parse(valor);
-            if (Array.isArray(convertido)) return convertido;
-        } catch (_) {
-            return [valor];
-        }
+    if (
+        Array.isArray(valor)
+    ) {
+        return valor;
     }
+
+
+    if (!valor) {
+        return [];
+    }
+
+
+    if (
+        typeof valor ===
+        "string"
+    ) {
+
+        try {
+
+            const convertido =
+                JSON.parse(valor);
+
+
+            if (
+                Array.isArray(
+                    convertido
+                )
+            ) {
+
+                return convertido;
+            }
+
+        } catch (error) {
+
+            return [
+                valor
+            ];
+
+        }
+
+    }
+
 
     return [];
+
 }
 
-function limitarPorcentaje(valor) {
-    const numero = Number(valor);
-    if (!Number.isFinite(numero)) return 50;
-    return Math.max(0, Math.min(100, numero));
-}
 
-function prioridadDeProducto(producto) {
-    let prioridad = CATEGORIAS_PRIORIDAD.length;
+/* =====================================
+   CATEGORÍA PRINCIPAL
+===================================== */
 
-    producto.etiquetas.forEach((etiqueta) => {
-        const indice = CATEGORIAS_PRIORIDAD.indexOf(etiqueta);
-        if (indice !== -1 && indice < prioridad) prioridad = indice;
-    });
+function obtenerCategoriaPrincipal(
+    producto
+) {
 
-    return prioridad;
-}
+    for (
+        const categoria
+        of prioridadCategorias
+    ) {
 
-function ordenarProductosPorCategoria(lista) {
-    return lista
-        .map((producto, indiceOriginal) => ({ ...producto, _indiceOriginal: indiceOriginal }))
-        .sort((a, b) => {
-            const categoriaA = prioridadDeProducto(a);
-            const categoriaB = prioridadDeProducto(b);
+        if (
+            producto.etiquetas.includes(
+                categoria
+            )
+        ) {
 
-            if (categoriaA !== categoriaB) return categoriaA - categoriaB;
-            if (a.orden !== b.orden) return a.orden - b.orden;
+            return categoria;
 
-            const fechaA = Date.parse(a.created_at) || 0;
-            const fechaB = Date.parse(b.created_at) || 0;
-            if (fechaA !== fechaB) return fechaB - fechaA;
-
-            return a._indiceOriginal - b._indiceOriginal;
-        });
-}
-
-function categoriaPrincipal(producto) {
-    let mejor = "Otros";
-    let prioridad = CATEGORIAS_PRIORIDAD.length;
-
-    producto.etiquetas.forEach((etiqueta) => {
-        const indice = CATEGORIAS_PRIORIDAD.indexOf(etiqueta);
-        if (indice !== -1 && indice < prioridad) {
-            prioridad = indice;
-            mejor = etiqueta;
         }
-    });
 
-    return mejor;
+    }
+
+
+    return "Otros";
+
 }
+
+
+/* =====================================
+   ORDENAR PRODUCTOS
+===================================== */
+
+function ordenarProductos() {
+
+    productos.sort(
+        (a, b) => {
+
+            const categoriaA =
+                obtenerCategoriaPrincipal(
+                    a
+                );
+
+
+            const categoriaB =
+                obtenerCategoriaPrincipal(
+                    b
+                );
+
+
+            let indiceA =
+                prioridadCategorias.indexOf(
+                    categoriaA
+                );
+
+
+            let indiceB =
+                prioridadCategorias.indexOf(
+                    categoriaB
+                );
+
+
+            if (
+                indiceA === -1
+            ) {
+                indiceA =
+                    999;
+            }
+
+
+            if (
+                indiceB === -1
+            ) {
+                indiceB =
+                    999;
+            }
+
+
+            if (
+                indiceA !== indiceB
+            ) {
+
+                return (
+                    indiceA -
+                    indiceB
+                );
+
+            }
+
+
+            return (
+                a.orden -
+                b.orden
+            );
+
+        }
+    );
+
+}
+
+
+/* =====================================
+   RENDERIZAR CATÁLOGO
+===================================== */
 
 function renderizarCatalogo() {
-    catalogo.innerHTML = "";
-    let cantidad = 0;
-    let grupoAnterior = null;
 
-    productos.forEach((producto, indice) => {
-        if (!producto.imagenes.length) return;
-        cantidad++;
+    catalogo.innerHTML =
+        "";
 
-        const grupo = categoriaPrincipal(producto);
 
-        if (grupo !== grupoAnterior) {
-            const cabecera = document.createElement("div");
-            cabecera.className = "grupo-categoria-wrap";
+    const grupos =
+        new Map();
 
-            const encabezado = document.createElement("h2");
-            encabezado.className = "grupo-categoria";
-            encabezado.textContent = grupo;
 
-            const linea = document.createElement("span");
-            linea.className = "grupo-categoria-linea";
-            linea.setAttribute("aria-hidden", "true");
+    productos.forEach(
+        (
+            producto,
+            indice
+        ) => {
 
-            cabecera.append(encabezado, linea);
-            catalogo.appendChild(cabecera);
-            grupoAnterior = grupo;
+            if (
+                producto.imagenes
+                    .length === 0
+            ) {
+                return;
+            }
+
+
+            const categoria =
+                obtenerCategoriaPrincipal(
+                    producto
+                );
+
+
+            if (
+                !grupos.has(
+                    categoria
+                )
+            ) {
+
+                grupos.set(
+                    categoria,
+                    []
+                );
+
+            }
+
+
+            grupos
+                .get(categoria)
+                .push({
+                    producto,
+                    indice
+                });
+
         }
+    );
 
-        const tarjeta = document.createElement("article");
-        tarjeta.className = "producto-lista";
 
-        const botonFoto = document.createElement("button");
-        botonFoto.type = "button";
-        botonFoto.className = "miniatura-catalogo";
-        botonFoto.dataset.indice = indice;
-        botonFoto.setAttribute("aria-label", `Ver detalles de ${producto.titulo}`);
+    grupos.forEach(
+        (
+            productosGrupo,
+            categoria
+        ) => {
 
-        const foto = document.createElement("img");
-        foto.className = "foto-producto";
-        foto.src = producto.imagenes[0];
-        foto.alt = producto.titulo;
-        foto.loading = indice < 2 ? "eager" : "lazy";
-        foto.decoding = "async";
-        foto.fetchPriority = indice === 0 ? "high" : "auto";
-        foto.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
+            const seccion =
+                document.createElement(
+                    "section"
+                );
 
-        const logo = document.createElement("img");
-        logo.className = "logo-marca";
-        logo.src = "imagenes/logo-maile.webp";
-        logo.alt = "";
-        logo.decoding = "async";
-        logo.setAttribute("aria-hidden", "true");
 
-        botonFoto.append(foto, logo);
+            seccion.className =
+                "grupo-categoria";
 
-        const info = document.createElement("div");
-        info.className = "producto-lista-info";
 
-        const kicker = document.createElement("p");
-        kicker.className = "producto-kicker";
-        kicker.textContent = "VELAS MAILE";
+            /* ENCABEZADO */
 
-        const titulo = document.createElement("h3");
-        titulo.textContent = producto.titulo;
+            const encabezado =
+                document.createElement(
+                    "div"
+                );
 
-        const precio = document.createElement("p");
-        precio.className = "precio-lista";
-        precio.textContent = formatearPrecio(producto.precio);
 
-        const etiquetas = document.createElement("div");
-        etiquetas.className = "etiquetas-lista";
+            encabezado.className =
+                "categoria-encabezado";
 
-        producto.etiquetas.slice(0, 3).forEach((etiqueta) => {
-            const chip = document.createElement("span");
-            chip.className = "etiqueta-lista";
-            chip.textContent = etiqueta;
-            etiquetas.appendChild(chip);
-        });
 
-        const boton = document.createElement("button");
-        boton.type = "button";
-        boton.className = "boton-detalles";
-        boton.dataset.indice = indice;
-        boton.textContent = "Ver detalles";
+            const titulo =
+                document.createElement(
+                    "h2"
+                );
 
-        info.append(kicker, titulo, precio, etiquetas, boton);
-        tarjeta.append(botonFoto, info);
-        catalogo.appendChild(tarjeta);
-    });
 
-    if (!cantidad) {
-        catalogo.innerHTML = '<div class="mensaje-catalogo">No hay productos con fotografías.</div>';
-    }
+            titulo.className =
+                "categoria-titulo";
+
+
+            titulo.textContent =
+                categoria;
+
+
+            const linea =
+                document.createElement(
+                    "div"
+                );
+
+
+            linea.className =
+                "categoria-linea";
+
+
+            encabezado.appendChild(
+                titulo
+            );
+
+
+            encabezado.appendChild(
+                linea
+            );
+
+
+            /* LISTA */
+
+            const lista =
+                document.createElement(
+                    "div"
+                );
+
+
+            lista.className =
+                "catalogo-lista";
+
+
+            productosGrupo.forEach(
+                (
+                    item,
+                    posicion
+                ) => {
+
+                    const tarjeta =
+                        crearTarjeta(
+                            item.producto,
+                            item.indice,
+                            posicion
+                        );
+
+
+                    lista.appendChild(
+                        tarjeta
+                    );
+
+                }
+            );
+
+
+            seccion.appendChild(
+                encabezado
+            );
+
+
+            seccion.appendChild(
+                lista
+            );
+
+
+            catalogo.appendChild(
+                seccion
+            );
+
+        }
+    );
+
 }
 
-catalogo?.addEventListener("click", (evento) => {
-    const disparador = evento.target.closest(".boton-detalles, .miniatura-catalogo");
-    if (!disparador) return;
 
-    const indice = Number(disparador.dataset.indice);
-    if (Number.isNaN(indice)) return;
+/* =====================================
+   CREAR TARJETA
+===================================== */
 
-    abrirPublicacion(indice);
-});
+function crearTarjeta(
+    producto,
+    indice,
+    posicion
+) {
 
-function abrirPublicacion(indice) {
-    const producto = productos[indice];
-    if (!producto || !modal) return;
+    const tarjeta =
+        document.createElement(
+            "article"
+        );
 
-    productoActual = indice;
-    fotoActual = 0;
 
-    tituloProducto.textContent = producto.titulo;
-    precioProducto.textContent = formatearPrecio(producto.precio);
-    empaqueProducto.textContent = producto.empaque;
+    tarjeta.className =
+        "producto-card";
 
-    renderizarEtiquetas(producto.etiquetas);
+
+    /* FOTO */
+
+    const contenedorFoto =
+        document.createElement(
+            "div"
+        );
+
+
+    contenedorFoto.className =
+        "producto-imagen-contenedor";
+
+
+    const foto =
+        document.createElement(
+            "img"
+        );
+
+
+    foto.className =
+        "producto-imagen";
+
+
+    foto.src =
+        producto.imagenes[0];
+
+
+    foto.alt =
+        producto.titulo;
+
+
+    foto.decoding =
+        "async";
+
+
+    if (
+        posicion < 2
+    ) {
+
+        foto.loading =
+            "eager";
+
+
+        foto.fetchPriority =
+            "high";
+
+    } else {
+
+        foto.loading =
+            "lazy";
+
+    }
+
+
+    foto.style.objectPosition =
+        `${producto.posicion_x}% ${producto.posicion_y}%`;
+
+
+    const logo =
+        document.createElement(
+            "img"
+        );
+
+
+    logo.className =
+        "logo-marca-lista";
+
+
+    logo.src =
+        "imagenes/logo-maile.webp";
+
+
+    logo.alt =
+        "";
+
+
+    logo.onerror =
+        function () {
+
+            this.onerror =
+                null;
+
+
+            this.src =
+                "imagenes/logo-maile.png";
+
+        };
+
+
+    contenedorFoto.appendChild(
+        foto
+    );
+
+
+    contenedorFoto.appendChild(
+        logo
+    );
+
+
+    contenedorFoto.addEventListener(
+        "click",
+        () =>
+            abrirPublicacion(
+                indice
+            )
+    );
+
+
+    /* INFORMACIÓN */
+
+    const info =
+        document.createElement(
+            "div"
+        );
+
+
+    info.className =
+        "producto-info";
+
+
+    const superior =
+        document.createElement(
+            "div"
+        );
+
+
+    superior.className =
+        "producto-superior";
+
+
+    const marca =
+        document.createElement(
+            "p"
+        );
+
+
+    marca.className =
+        "producto-marca";
+
+
+    marca.textContent =
+        "VELAS MAILE";
+
+
+    const nombre =
+        document.createElement(
+            "h3"
+        );
+
+
+    nombre.className =
+        "producto-titulo";
+
+
+    nombre.textContent =
+        producto.titulo;
+
+
+    const precio =
+        document.createElement(
+            "p"
+        );
+
+
+    precio.className =
+        "producto-precio";
+
+
+    precio.textContent =
+        formatearPrecio(
+            producto.precio
+        );
+
+
+    superior.appendChild(
+        marca
+    );
+
+
+    superior.appendChild(
+        nombre
+    );
+
+
+    superior.appendChild(
+        precio
+    );
+
+
+    /* BOTÓN */
+
+    const acciones =
+        document.createElement(
+            "div"
+        );
+
+
+    acciones.className =
+        "producto-acciones";
+
+
+    const boton =
+        document.createElement(
+            "button"
+        );
+
+
+    boton.type =
+        "button";
+
+
+    boton.className =
+        "boton-detalles";
+
+
+    boton.textContent =
+        "Ver detalles";
+
+
+    boton.addEventListener(
+        "click",
+        () =>
+            abrirPublicacion(
+                indice
+            )
+    );
+
+
+    acciones.appendChild(
+        boton
+    );
+
+
+    info.appendChild(
+        superior
+    );
+
+
+    info.appendChild(
+        acciones
+    );
+
+
+    tarjeta.appendChild(
+        contenedorFoto
+    );
+
+
+    tarjeta.appendChild(
+        info
+    );
+
+
+    return tarjeta;
+
+}
+
+
+/* =====================================
+   ABRIR PRODUCTO
+===================================== */
+
+function abrirPublicacion(
+    indice
+) {
+
+    const producto =
+        productos[indice];
+
+
+    if (!producto) {
+        return;
+    }
+
+
+    productoActual =
+        indice;
+
+
+    fotoActual =
+        0;
+
+
+    tituloProducto.textContent =
+        producto.titulo;
+
+
+    precioProducto.textContent =
+        formatearPrecio(
+            producto.precio
+        );
+
+
+    empaqueProducto.textContent =
+        producto.empaque;
+
+
+    mostrarEtiquetas(
+        producto.etiquetas
+    );
+
+
     crearIndicadores();
+
+
     actualizarImagen();
-    precargarFotosAlrededor();
 
-    modal.style.display = "block";
-    modal.scrollTop = 0;
-    document.body.style.overflow = "hidden";
 
-    if (!estadoModalAgregado) {
+    modal.style.display =
+        "block";
+
+
+    modal.scrollTop =
+        0;
+
+
+    document.body.style.overflow =
+        "hidden";
+
+
+    precargarFotosProducto(
+        producto
+    );
+
+
+    if (
+        !estadoModalAgregado
+    ) {
+
         try {
-            history.pushState({ velasMaileModal: true }, "", window.location.href);
-            estadoModalAgregado = true;
-        } catch (_) {
-            estadoModalAgregado = false;
+
+            history.pushState(
+                {
+                    velasMaileModal:
+                        true
+                },
+                "",
+                window.location.href
+            );
+
+
+            estadoModalAgregado =
+                true;
+
+        } catch (error) {
+
+            estadoModalAgregado =
+                false;
+
         }
+
     }
+
 }
+
+
+/* =====================================
+   PRECARGAR FOTOS
+===================================== */
+
+function precargarFotosProducto(
+    producto
+) {
+
+    if (
+        !producto ||
+        producto.imagenes.length <= 1
+    ) {
+        return;
+    }
+
+
+    producto.imagenes
+        .slice(1)
+        .forEach(
+            (url) => {
+
+                const img =
+                    new Image();
+
+
+                img.decoding =
+                    "async";
+
+
+                img.src =
+                    url;
+
+            }
+        );
+
+}
+
+
+/* =====================================
+   CERRAR MODAL
+===================================== */
 
 function cerrarModal() {
-    if (modal) modal.style.display = "none";
-    document.body.style.overflow = "";
-    estadoModalAgregado = false;
+
+    modal.style.display =
+        "none";
+
+
+    document.body.style.overflow =
+        "";
+
+
+    estadoModalAgregado =
+        false;
+
 }
+
+
+/* =====================================
+   VOLVER
+===================================== */
 
 function volverCatalogo() {
-    if (!modal || modal.style.display !== "block") return;
-    if (estadoModalAgregado) history.back();
-    else cerrarModal();
+
+    if (
+        modal.style.display !==
+        "block"
+    ) {
+        return;
+    }
+
+
+    if (
+        estadoModalAgregado
+    ) {
+
+        history.back();
+
+    } else {
+
+        cerrarModal();
+
+    }
+
 }
 
-window.addEventListener("popstate", () => {
-    if (modal && modal.style.display === "block") cerrarModal();
-});
 
-function renderizarEtiquetas(lista) {
-    etiquetasProducto.innerHTML = "";
+/* =====================================
+   GESTO ATRÁS
+===================================== */
 
-    lista.forEach((etiqueta) => {
-        const elemento = document.createElement("span");
-        elemento.className = "etiqueta";
-        elemento.textContent = etiqueta;
-        etiquetasProducto.appendChild(elemento);
-    });
+window.addEventListener(
+    "popstate",
+    () => {
+
+        if (
+            modal.style.display ===
+            "block"
+        ) {
+
+            cerrarModal();
+
+        }
+
+    }
+);
+
+
+/* =====================================
+   ETIQUETAS DEL MODAL
+===================================== */
+
+function mostrarEtiquetas(
+    lista
+) {
+
+    etiquetasProducto.innerHTML =
+        "";
+
+
+    lista.forEach(
+        (etiqueta) => {
+
+            const elemento =
+                document.createElement(
+                    "span"
+                );
+
+
+            elemento.className =
+                "etiqueta";
+
+
+            elemento.textContent =
+                etiqueta;
+
+
+            etiquetasProducto
+                .appendChild(
+                    elemento
+                );
+
+        }
+    );
+
 }
+
+
+/* =====================================
+   ACTUALIZAR IMAGEN
+===================================== */
 
 function actualizarImagen() {
-    const producto = productos[productoActual];
-    if (!producto || !producto.imagenes.length) return;
 
-    const url = producto.imagenes[fotoActual];
+    const producto =
+        productos[
+            productoActual
+        ];
 
-    imagenGrande.src = url;
-    imagenGrande.alt = `${producto.titulo} - Foto ${fotoActual + 1}`;
-    imagenGrande.decoding = "async";
-    imagenGrande.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
+
+    if (
+        !producto ||
+        !producto.imagenes.length
+    ) {
+        return;
+    }
+
+
+    imagenGrande.src =
+        producto.imagenes[
+            fotoActual
+        ];
+
+
+    imagenGrande.alt =
+        `${producto.titulo} - Foto ${fotoActual + 1}`;
+
+
+    imagenGrande.style.objectPosition =
+        `${producto.posicion_x}% ${producto.posicion_y}%`;
+
 
     actualizarIndicadores();
+
     actualizarFlechas();
-    actualizarWhatsapp(producto);
-    precargarFotosAlrededor();
+
+    actualizarWhatsapp(
+        producto
+    );
+
 }
 
-function puedeCambiarFoto() {
-    const ahora = performance.now();
-    if (ahora - ultimoCambioFoto < 120) return false;
-    ultimoCambioFoto = ahora;
-    return true;
-}
+
+/* =====================================
+   FOTO SIGUIENTE
+===================================== */
 
 function fotoSiguiente() {
-    const producto = productos[productoActual];
-    if (!producto || !puedeCambiarFoto()) return;
 
-    if (fotoActual < producto.imagenes.length - 1) {
-        fotoActual++;
-        actualizarImagen();
+    const producto =
+        productos[
+            productoActual
+        ];
+
+
+    if (!producto) {
+        return;
     }
+
+
+    if (
+        fotoActual <
+        producto.imagenes.length - 1
+    ) {
+
+        fotoActual++;
+
+        actualizarImagen();
+
+    }
+
 }
+
+
+/* =====================================
+   FOTO ANTERIOR
+===================================== */
 
 function fotoAnterior() {
-    if (!puedeCambiarFoto()) return;
 
-    if (fotoActual > 0) {
+    if (
+        fotoActual > 0
+    ) {
+
         fotoActual--;
+
         actualizarImagen();
+
     }
+
 }
+
+
+/* =====================================
+   FLECHAS
+===================================== */
 
 function actualizarFlechas() {
-    const producto = productos[productoActual];
-    if (!producto) return;
 
-    if (flechaIzquierda) {
-        const primera = fotoActual === 0;
-        flechaIzquierda.disabled = primera;
-        flechaIzquierda.style.opacity = primera ? ".3" : "1";
+    const producto =
+        productos[
+            productoActual
+        ];
+
+
+    if (!producto) {
+        return;
     }
 
-    if (flechaDerecha) {
-        const ultima = fotoActual === producto.imagenes.length - 1;
-        flechaDerecha.disabled = ultima;
-        flechaDerecha.style.opacity = ultima ? ".3" : "1";
-    }
+
+    flechaIzquierda.disabled =
+        fotoActual === 0;
+
+
+    flechaIzquierda.style.opacity =
+        fotoActual === 0
+            ? ".3"
+            : "1";
+
+
+    const ultima =
+        fotoActual ===
+        producto.imagenes.length - 1;
+
+
+    flechaDerecha.disabled =
+        ultima;
+
+
+    flechaDerecha.style.opacity =
+        ultima
+            ? ".3"
+            : "1";
+
 }
+
+
+/* =====================================
+   INDICADORES
+===================================== */
 
 function crearIndicadores() {
-    indicadores.innerHTML = "";
-    const producto = productos[productoActual];
-    if (!producto) return;
 
-    producto.imagenes.forEach((_, indice) => {
-        const punto = document.createElement("button");
-        punto.type = "button";
-        punto.className = "punto";
-        punto.setAttribute("aria-label", `Ver foto ${indice + 1}`);
-        punto.addEventListener("click", () => {
-            fotoActual = indice;
-            actualizarImagen();
-        });
-        indicadores.appendChild(punto);
-    });
+    indicadores.innerHTML =
+        "";
+
+
+    const producto =
+        productos[
+            productoActual
+        ];
+
+
+    if (!producto) {
+        return;
+    }
+
+
+    producto.imagenes.forEach(
+        (_, indice) => {
+
+            const punto =
+                document.createElement(
+                    "button"
+                );
+
+
+            punto.type =
+                "button";
+
+
+            punto.className =
+                "punto";
+
+
+            punto.addEventListener(
+                "click",
+                () => {
+
+                    fotoActual =
+                        indice;
+
+
+                    actualizarImagen();
+
+                }
+            );
+
+
+            indicadores.appendChild(
+                punto
+            );
+
+        }
+    );
+
 
     actualizarIndicadores();
+
 }
+
+
+/* =====================================
+   INDICADOR ACTIVO
+===================================== */
 
 function actualizarIndicadores() {
-    indicadores.querySelectorAll(".punto").forEach((punto, indice) => {
-        punto.classList.toggle("activo", indice === fotoActual);
-    });
-}
 
-function precargarImagen(url) {
-    if (!url || CACHE_IMAGENES.has(url)) return;
-    CACHE_IMAGENES.add(url);
+    indicadores
+        .querySelectorAll(
+            ".punto"
+        )
+        .forEach(
+            (
+                punto,
+                indice
+            ) => {
 
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
-}
+                punto.classList.toggle(
+                    "activo",
+                    indice ===
+                    fotoActual
+                );
 
-function precargarFotosAlrededor() {
-    const producto = productos[productoActual];
-    if (!producto) return;
+            }
+        );
 
-    const indices = [fotoActual + 1, fotoActual - 1];
-    indices.forEach((indice) => {
-        if (indice >= 0 && indice < producto.imagenes.length) {
-            precargarImagen(producto.imagenes[indice]);
-        }
-    });
 }
 
 
-function actualizarWhatsapp(producto) {
-    const foto = producto.imagenes[fotoActual];
-    const categorias = producto.etiquetas.length ? producto.etiquetas.join(", ") : "";
+/* =====================================
+   WHATSAPP
+===================================== */
 
-    let mensaje = `Hola, vi el catálogo de Velas Maile y estoy interesada en:\n\n🕯️ ${producto.titulo}\n\n💰 Precio por docena:\n${formatearPrecio(producto.precio)}\n\n📦 Empaque:\n${producto.empaque}`;
-    if (categorias) mensaje += `\n\n🏷️ Categoría:\n${categorias}`;
-    mensaje += `\n\n📷 Esta es la vela que estoy viendo:\n${foto}\n\n¿Me puedes dar más información?`;
+function actualizarWhatsapp(
+    producto
+) {
 
-    botonWhatsapp.href = "https://wa.me/573008866132?text=" + encodeURIComponent(mensaje);
+    const foto =
+        producto.imagenes[
+            fotoActual
+        ];
+
+
+    let mensaje =
+`Hola, vi el catálogo de Velas Maile y estoy interesada en:
+
+🕯️ ${producto.titulo}
+
+💰 Precio por docena:
+${formatearPrecio(producto.precio)}
+
+📦 Empaque:
+${producto.empaque}
+
+📷 Esta es la vela que estoy viendo:
+${foto}
+
+¿Me puedes dar más información?`;
+
+
+    botonWhatsapp.href =
+        "https://wa.me/573008866132?text=" +
+        encodeURIComponent(
+            mensaje
+        );
+
 }
 
-/* Swipe preciso: distingue desplazamiento horizontal de scroll vertical. */
+
+/* =====================================
+   SWIPE MÁS PRECISO
+===================================== */
+
 if (carrusel) {
-    carrusel.addEventListener("pointerdown", (evento) => {
-        if (evento.pointerType === "mouse" && evento.button !== 0) return;
-        inicioPointerX = evento.clientX;
-        inicioPointerY = evento.clientY;
-        pointerActivo = true;
-        try { carrusel.setPointerCapture(evento.pointerId); } catch (_) {}
-    });
 
-    carrusel.addEventListener("pointerup", (evento) => {
-        if (!pointerActivo) return;
-        pointerActivo = false;
+    carrusel.addEventListener(
+        "pointerdown",
+        (evento) => {
 
-        const dx = evento.clientX - inicioPointerX;
-        const dy = evento.clientY - inicioPointerY;
+            inicioX =
+                evento.clientX;
 
-        if (Math.abs(dx) < 28) return;
-        if (Math.abs(dx) <= Math.abs(dy) * 1.15) return;
 
-        if (dx < 0) fotoSiguiente();
-        else fotoAnterior();
-    });
+            inicioY =
+                evento.clientY;
 
-    carrusel.addEventListener("pointercancel", () => {
-        pointerActivo = false;
-    });
+        }
+    );
+
+
+    carrusel.addEventListener(
+        "pointerup",
+        (evento) => {
+
+            const distanciaX =
+                evento.clientX -
+                inicioX;
+
+
+            const distanciaY =
+                evento.clientY -
+                inicioY;
+
+
+            if (
+                Math.abs(distanciaX) <
+                35
+            ) {
+                return;
+            }
+
+
+            if (
+                Math.abs(distanciaX) <=
+                Math.abs(distanciaY)
+            ) {
+                return;
+            }
+
+
+            if (
+                distanciaX < 0
+            ) {
+
+                fotoSiguiente();
+
+            } else {
+
+                fotoAnterior();
+
+            }
+
+        }
+    );
+
 }
 
-document.addEventListener("keydown", (evento) => {
-    if (!modal || modal.style.display !== "block") return;
-    if (evento.key === "Escape") volverCatalogo();
-    if (evento.key === "ArrowLeft") fotoAnterior();
-    if (evento.key === "ArrowRight") fotoSiguiente();
-});
 
-function formatearPrecio(precio) {
-    return new Intl.NumberFormat("es-CO", {
-        style: "currency",
-        currency: "COP",
-        maximumFractionDigits: 0
-    }).format(Number(precio));
+/* =====================================
+   TECLADO
+===================================== */
+
+document.addEventListener(
+    "keydown",
+    (evento) => {
+
+        if (
+            modal.style.display !==
+            "block"
+        ) {
+            return;
+        }
+
+
+        if (
+            evento.key ===
+            "Escape"
+        ) {
+
+            volverCatalogo();
+
+        }
+
+
+        if (
+            evento.key ===
+            "ArrowLeft"
+        ) {
+
+            fotoAnterior();
+
+        }
+
+
+        if (
+            evento.key ===
+            "ArrowRight"
+        ) {
+
+            fotoSiguiente();
+
+        }
+
+    }
+);
+
+
+/* =====================================
+   PRECIO
+===================================== */
+
+function formatearPrecio(
+    precio
+) {
+
+    return new Intl.NumberFormat(
+        "es-CO",
+        {
+            style:
+                "currency",
+
+            currency:
+                "COP",
+
+            maximumFractionDigits:
+                0
+        }
+    ).format(
+        Number(precio)
+    );
+
 }
 
-function escaparHTML(texto) {
-    return String(texto || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/\"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+
+/* =====================================
+   PORCENTAJE
+===================================== */
+
+function limitarPorcentaje(
+    valor
+) {
+
+    const numero =
+        Number(valor);
+
+
+    if (
+        !Number.isFinite(
+            numero
+        )
+    ) {
+
+        return 50;
+
+    }
+
+
+    return Math.max(
+        0,
+        Math.min(
+            100,
+            numero
+        )
+    );
+
 }

@@ -492,7 +492,11 @@ catalogo?.addEventListener("click", (evento) => {
         const estabaArriba = barra.getBoundingClientRect().top <= 1;
         renderizarProductosFiltrados();
         mostrarFiltro(filtro);
-        if(estabaArriba) barra.scrollIntoView({block:"start",behavior:"instant"});
+        if(estabaArriba){
+            const lista = document.getElementById("listaProductosCatalogo");
+            const margen = parseFloat(getComputedStyle(barra).marginBottom) || 0;
+            window.scrollBy({top:lista.getBoundingClientRect().top-barra.offsetHeight-margen,behavior:"instant"});
+        }
         return;
     }
 

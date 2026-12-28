@@ -229,3 +229,15 @@ body,html{overflow-x:clip}
 .empaque-producto{font:500 14px Manrope,Arial;color:#644430}
 .consulta-fija{padding:19px 21px 12px}
 .modal:focus{outline:0}
+
+/* Empaque y consulta siempre visibles */
+.ficha-scroll{flex:1 1 0;min-height:0}
+.consulta-fija{flex:none;padding:0 18px calc(10px + env(safe-area-inset-bottom));background:#fff8eec7}
+.consulta-fija .bloque-empaque{padding:8px 0;margin-bottom:9px;gap:3px 10px}
+.etiquetas{margin-bottom:10px}
+@media(max-height:750px){
+.informacion{padding:6px 12px 0}.informacion h2{font-size:30px;margin-bottom:4px}
+.bloque-precio{margin-bottom:5px}.etiquetas{margin-bottom:6px}
+.consulta-fija .bloque-empaque{padding:5px 0;margin-bottom:7px}
+.carrusel-wrapper{padding-top:5px}
+}

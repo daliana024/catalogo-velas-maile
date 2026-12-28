@@ -231,11 +231,54 @@ function categoriasDisponibles() {
 }
 
 function productosFiltrados() {
-    if (categoriaActiva === "Todos") return productos;
+    const orden = (a,b) => a.orden-b.orden || a._indiceOriginal-b._indiceOriginal;
+    // El título solo desempata la presentación; la pertenencia depende de las etiquetas.
+    const motivos = {
+        "Baby Shower": /osito|beb[eé]|elefant/i,
+        Infantiles: /dino|leon|winnie|elefant|osito/i,
+        Bautizos: /angel|ángel|denario/i,
+        "Primera Comunión": /orando|comuni[oó]n/i,
+        Confirmación: /cruz|cirio|cristo/i,
+        Cumpleaños: /dino|leon|winnie|maripos|margarita/i,
+        Graduaciones: /gradu|grado|logro/i,
+        Quinceañeras: /quince/i
+    };
+    const afinidad = (p,nombre) => Number(!!motivos[nombre]?.test(p.titulo));
+    const grupos = categoriasDisponibles().map(nombre => ({
+        nombre, destacados: [],
+        lista: productos.filter(p => p.etiquetas.includes(nombre)).sort((a,b) =>
+            afinidad(b,nombre)-afinidad(a,nombre) ||
+            Number(b.etiquetas[0] === nombre)-Number(a.etiquetas[0] === nombre) ||
+            a.etiquetas.length-b.etiquetas.length || orden(a,b))
+    }));
+    // Repartir las primeras dos filas, empezando por las categorías con menos opciones.
+    const usados = new Set();
+    const porTamano = [...grupos].sort((a,b) => a.lista.length-b.lista.length);
+    for(let i=0;i<4;i++){
+        for(const grupo of porTamano){
+            const elegido = grupo.lista.find(p => !usados.has(p));
+            if(elegido){
+                grupo.destacados.push(elegido);
+                usados.add(elegido);
+            }
+        }
+    }
+    const grupo = grupos.find(g => g.nombre === categoriaActiva);
+    if(grupo) return [...new Set([...grupo.destacados,...grupo.lista])];
 
-    return productos.filter((producto) =>
-        producto.etiquetas.includes(categoriaActiva)
-    );
+    // En Todos, alternar ocasiones sin repetir productos ni excluir los que no tienen etiqueta.
+    const mezcla = new Set();
+    const pendientes = [...productos].sort(orden);
+    while(mezcla.size < productos.length){
+        const antes = mezcla.size;
+        for(const g of [...grupos.filter((_,i)=>i%2===0),...grupos.filter((_,i)=>i%2)]){
+            const siguiente = g.lista.find(p => !mezcla.has(p) && !usados.has(p))
+                || g.lista.find(p => !mezcla.has(p));
+            if(siguiente) mezcla.add(siguiente);
+        }
+        if(mezcla.size === antes) break;
+    }
+    return [...new Set([...mezcla,...pendientes])];
 }
 
 function renderizarCatalogo() {
@@ -445,8 +488,11 @@ catalogo?.addEventListener("click", (evento) => {
             item.setAttribute("aria-pressed",String(item.dataset.categoria===categoriaActiva));
         });
 
+        const barra = filtro.parentElement;
+        const estabaArriba = barra.getBoundingClientRect().top <= 1;
         renderizarProductosFiltrados();
         mostrarFiltro(filtro);
+        if(estabaArriba) barra.scrollIntoView({block:"start",behavior:"instant"});
         return;
     }
 

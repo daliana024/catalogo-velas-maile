@@ -256,6 +256,15 @@ function renderizarCatalogo() {
 function crearFiltrosCategorias() {
     const contenedor = document.createElement("div");
     contenedor.className = "filtros-categorias";
+    contenedor.setAttribute("role","group");
+    contenedor.addEventListener("keydown", e => {
+        if(e.altKey || e.ctrlKey || e.metaKey) return;
+        const actual=e.target;
+        const destino=({ArrowRight:actual.nextElementSibling,ArrowLeft:actual.previousElementSibling,
+            Home:contenedor.firstElementChild,End:contenedor.lastElementChild})[e.key];
+        if(destino instanceof HTMLButtonElement){e.preventDefault();destino.focus();}
+    });
+    contenedor.addEventListener("focusin", e => mostrarFiltro(e.target));
     contenedor.setAttribute("aria-label", "Filtrar por categoría");
 
     const categorias = ["Todos", ...categoriasDisponibles()];
@@ -267,12 +276,20 @@ function crearFiltrosCategorias() {
         boton.className = "filtro-categoria";
         boton.textContent = categoria;
         boton.dataset.categoria = categoria;
+        boton.setAttribute("aria-pressed", String(categoria === categoriaActiva));
+        boton.setAttribute("aria-controls","listaProductosCatalogo");
         boton.classList.toggle("activo", categoria === categoriaActiva);
 
         contenedor.appendChild(boton);
     });
 
     return contenedor;
+}
+function mostrarFiltro(boton){
+    const barra=boton.parentElement;
+    const limite=barra.getBoundingClientRect(), rect=boton.getBoundingClientRect();
+    if(rect.left<limite.left) barra.scrollLeft+=rect.left-limite.left-6;
+    else if(rect.right>limite.right) barra.scrollLeft+=rect.right-limite.right+6;
 }
 
 function renderizarProductosFiltrados() {
@@ -420,14 +437,16 @@ catalogo?.addEventListener("click", (evento) => {
     const filtro = evento.target.closest(".filtro-categoria");
 
     if (filtro) {
+        if(filtro.dataset.categoria===categoriaActiva){mostrarFiltro(filtro);return;}
         categoriaActiva = filtro.dataset.categoria || "Todos";
 
         catalogo.querySelectorAll(".filtro-categoria").forEach((item) => {
             item.classList.toggle("activo", item.dataset.categoria === categoriaActiva);
+            item.setAttribute("aria-pressed",String(item.dataset.categoria===categoriaActiva));
         });
 
         renderizarProductosFiltrados();
-        filtro.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+        mostrarFiltro(filtro);
         return;
     }
 
@@ -450,6 +469,8 @@ function abrirPublicacion(indice) {
     tituloProducto.textContent = producto.titulo;
     precioProducto.textContent = formatearPrecio(producto.precio);
     empaqueProducto.textContent = producto.empaque;
+    empaqueProducto.parentElement.hidden = producto.empaque === "Sin especificar";
+    document.querySelector(".app").inert=true;
 
     renderizarEtiquetas(producto.etiquetas);
     crearIndicadores();
@@ -458,6 +479,8 @@ function abrirPublicacion(indice) {
 
     modal.style.display = "block";
     modal.scrollTop = 0;
+    modal.tabIndex=-1;
+    modal.focus({preventScroll:true});
     document.body.style.overflow = "hidden";
 
     if (!estadoModalAgregado) {
@@ -471,6 +494,8 @@ function abrirPublicacion(indice) {
 }
 
 function cerrarModal() {
+    document.querySelector(".app").inert=false;
+    document.querySelector('.producto-imagen-contenedor[data-indice="'+productoActual+'"]')?.focus({preventScroll:true});
     if (modal) modal.style.display = "none";
     document.body.style.overflow = "";
     estadoModalAgregado = false;
@@ -500,10 +525,12 @@ function renderizarEtiquetas(lista) {
 }
 
 function actualizarImagen() {
+    document.getElementById("estadoCompartir").textContent="";
     const producto = productos[productoActual];
     if (!producto || !producto.imagenes.length) return;
 
     const url = producto.imagenes[fotoActual];
+    prepararAdjunto(url);
 
     imagenGrande.src = url;
     imagenGrande.alt = `${producto.titulo} - Foto ${fotoActual + 1}`;
@@ -638,27 +665,44 @@ function precargarFotosAlrededor() {
     }
 }
 
+const estadoFoto=document.getElementById("estadoCompartir");
+let adjunto, solicitud;
+async function prepararAdjunto(url){
+    adjunto=null;
+    solicitud?.abort();
+    if(!navigator.canShare || !navigator.share)return;
+    const control=solicitud=new AbortController();
+    try{
+        const res=await fetch(url,{signal:control.signal,cache:"force-cache"});
+        if(!res.ok)return;
+        const blob=await res.blob();
+        const extension={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type];
+        if(!extension || control.signal.aborted)return;
+        const file=new File([blob],"MAILE."+extension,{type:blob.type});
+        if(navigator.canShare({files:[file]}))adjunto={url,file};
+    }catch{/* Compartir el enlace cuando no se pueda adjuntar la foto. */}
+}
+document.getElementById("compartir").onclick=async ()=>{
+    const p=productos[productoActual], url=p.imagenes[fotoActual];
+    const text=p.titulo+" · "+formatearPrecio(p.precio)+" por docena · Velas Maile";
+    const datos={title:p.titulo,text,url};
+    try{
+        if(navigator.share){
+            if(adjunto?.url===url && navigator.canShare({files:[adjunto.file],text})){
+                await navigator.share({files:[adjunto.file],text});
+            }else await navigator.share(datos);
+            return;
+        }
+    }catch(e){if(e.name==="AbortError")return;}
+    try{
+        await navigator.clipboard.writeText(text+"\n"+url);
+        estadoFoto.textContent="Enlace de la foto y precio copiados para compartir.";
+    }catch{window.prompt("Copia el enlace de la foto",url);}
+};
+botonWhatsapp.prepend(document.querySelector(".boton-red svg").cloneNode(true));
 function actualizarWhatsapp(producto) {
-    const foto = producto.imagenes[fotoActual];
-    const categorias = producto.etiquetas.length ? producto.etiquetas.join(", ") : "";
-
-    let mensaje =
-`Hola, vi el catálogo de Velas Maile y estoy interesada en:
-
-🕯️ ${producto.titulo}
-
-💰 Precio por docena:
-${formatearPrecio(producto.precio)}
-
-📦 Empaque:
-${producto.empaque}`;
-
-    if (categorias) {
-        mensaje += `\n\n🏷️ Categoría:\n${categorias}`;
-    }
-
-    mensaje += `\n\n📷 Esta es la vela que estoy viendo:\n${foto}\n\n¿Me puedes dar más información?`;
-
+    const foto=producto.imagenes[fotoActual];
+    const mensaje="Hola, MAILE. Me interesa "+producto.titulo+" ("+formatearPrecio(producto.precio)+" por docena). ¿Me cuentan qué opciones de personalización tienen y cuánto tarda la entrega?\n\nEsta es la foto que elegí:\n"+foto;
     botonWhatsapp.href =
         "https://wa.me/573008866132?text=" + encodeURIComponent(mensaje);
 }

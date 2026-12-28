@@ -11,12 +11,13 @@
 <link rel="preconnect" href="https://wheowewslcmhbqchzjik.supabase.co" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="estilos.css?v=20260914-6">
-</head>
+    <link rel="stylesheet" href="estilos.css?v=botanico-1">
+<link rel='stylesheet' href='coleccion.css?v=botanico-1'></head>
 
 <body>
 
-<div class="app">
+
+<div class="app nueva">
 
     <section class="portada">
         <div class="capa-portada">
@@ -57,9 +58,11 @@
     <div class="modal-contenido">
 
         <div class="barra-superior">
-            <button class="volver" type="button" onclick="volverCatalogo()" aria-label="Volver al catálogo">←</button>
+            <button class="volver" type="button" onclick="volverCatalogo()" aria-label="Volver al catálogo">Volver</button>
             <span>Velas Maile</span>
+            <button id="compartir" type="button">Compartir</button>
         </div>
+        <div id="estadoCompartir" role="status"></div>
 
         <div class="carrusel-wrapper">
 
@@ -80,12 +83,11 @@
 
         <div class="informacion">
 
-            <p class="submarca-modal">VELAS MAILE</p>
 
             <h2 id="tituloProducto"></h2>
 
             <div class="bloque-precio">
-                <span class="texto-precio">PRECIO POR DOCENA</span>
+                <span class="texto-precio">por docena</span>
                 <p id="precioProducto" class="precio-producto"></p>
             </div>
 
@@ -107,7 +109,7 @@
 </div>
 
 <script src="supabase-config.js?v=20260914-6"></script>
-<script src="script.js?v=20260914-6"></script>
+<script src="script.js?v=botanico-1"></script>
 
 </body>
 </html>

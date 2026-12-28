@@ -1,0 +1,176 @@
+.nueva .portada{min-height:0;height:clamp(480px,142vw,610px)}
+
+.nueva .capa-portada{min-height:0;padding-top:5%;background:radial-gradient(ellipse 49% 90% at 50% 62%,transparent 39%,#58361b25 82%,#49291142),linear-gradient(111deg,transparent 31%,#fff6dc45 46%,#fffbe947 54%,transparent 68%)}
+
+.nueva .logo{width:24%;height:auto;left:0;margin-bottom:5%;box-shadow:0 4px 18px #52341914}
+
+.nueva .nuestro{font:500 clamp(12px,3.4vw,15px) Manrope,Arial;letter-spacing:.45em;margin:0 0 1.8%;padding-left:.45em;color:#583b26}
+
+.nueva .catalogo-titulo{font-size:clamp(37px,12vw,53px);letter-spacing:.04em;color:#352318}
+
+.nueva .velas-titulo{font-size:clamp(64px,19vw,84px);color:#975914;margin-top:1%}
+
+.nueva .botones-redes{transform:none;padding:12px 5%;background:#fbf5eb;gap:0}
+
+.nueva .boton-red{box-shadow:none;border:none;border-radius:0;background:none;font-weight:600}
+
+.nueva .boton-red+ a{border-left:1px solid #ddcdb7}
+
+.nueva .capa-portada{height:100%}
+
+.app{max-width:430px;background:#fcf7ef}
+.producto-marca{display:none}
+.catalogo{margin:0;padding:0 18px;background:none}
+.catalogo:before{content:"Nuestra colección";display:block;text-align:center;font:500 36px 'Cormorant Garamond';padding:20px 0 14px;color:#513723}
+.filtros-categorias{width:100%;margin:0;padding:0 0 18px;gap:6px;background:none}
+.filtro-categoria{font-size:13px;padding:0 12px;border-radius:24px;box-shadow:none;background:transparent;border-color:#dac9b3}
+.filtro-categoria.activo{background:#82522c;border-color:#82522c}
+.catalogo-lista{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 14px}
+.producto-card{display:block;padding:0;height:auto;background:none;border:none;box-shadow:none;border-radius:0}
+.producto-imagen-contenedor{width:100%;height:245px;border-radius:16px}
+.producto-info{height:auto;text-align:center;padding:7px 0 0}
+.producto-titulo{min-height:0;font-size:24px;line-height:1.15}
+.producto-superior{display:flex;flex-direction:column}
+.producto-precio{font-size:17px;color:#865322;margin-top:5px}
+.precio-label-lista{order:4;font-size:9px;letter-spacing:1.5px;color:#795f4b}
+.boton-detalles{background:none;color:#593c27;border:1px solid #d8c5ab;border-radius:24px;width:100%;font-size:13px}
+.logo-marca-lista{width:32px;height:32px}
+.filtros-categorias{background:#fcf7ef;padding:10px 0; margin-bottom:8px;touch-action:auto}
+.producto-imagen-contenedor{height:auto;aspect-ratio:224/245;display:block}
+.producto-titulo{font-size:clamp(18px,5.3vw,23px);white-space:normal;overflow-wrap:anywhere}
+.producto-card{display:flex;flex-direction:column;gap:0}
+.producto-info{width:100%;flex:1}
+.producto-acciones{width:100%}
+.catalogo{padding-bottom:30px}
+.mensaje-filtro{grid-column:1/-1}
+body,html{overflow-x:clip}
+.nueva .botones-redes{background:#fcf7ef;border-bottom:1px solid #eadfce}
+.catalogo:before{padding-bottom:6px}
+@media(max-width:390px){.catalogo{padding-inline:12px}
+.catalogo-lista{column-gap:10px}
+.filtro-categoria{font-size:12px;padding-inline:10px}
+.boton-detalles{padding:0 6px}
+}
+
+
+.producto-precio,.precio-producto{font-family:Arial,sans-serif;font-weight:700;font-variant-numeric:lining-nums tabular-nums;color:#643b21;line-height:1.25}
+
+.producto-precio{font-size:20px;margin-top:7px}
+
+.precio-label-lista{font:600 10px Manrope,Arial,sans-serif;color:#694932;letter-spacing:1px;margin:2px 0}
+
+.app.nueva{background:linear-gradient(#fff8ec99,#fff8ec99),url("imagenes/botanico.webp") right top/203% auto repeat-y}
+
+.app.nueva .catalogo,.app.nueva .botones-redes{background:transparent}
+
+.filtros-categorias{background:#fffaf1db;backdrop-filter:blur(8px);padding-left:12px;margin-left:-18px;width:calc(100% + 36px)}
+
+.boton-detalles{background:#fffaf1b8}
+
+.nueva .capa-portada{background:radial-gradient(ellipse 58% 86% at 50% 66%,transparent 30%,#57341112 60%,#4929114a),linear-gradient(112deg,transparent 34%,#fff9dc40 46%,transparent 62%)}
+
+@media(max-width:390px){.filtros-categorias{margin-left:-12px;width:calc(100% + 24px)}
+}
+
+.catalogo .filtros-categorias{width:100%;margin:0 0 8px;padding:9px 0;gap:8px;scroll-snap-type:none;touch-action:auto;background:#fff9f0;box-shadow:0 0 0 20px #fff9f0;clip-path:inset(0 -20px)}
+
+.filtros-categorias .filtro-categoria{min-width:44px;min-height:44px;padding:0 14px;font:600 13px Manrope,Arial,sans-serif;color:#53361f;border:1px solid #bfa78d;background:#fffdf9;touch-action:auto}
+
+.filtros-categorias .activo{background:#784723;color:white;border-color:#784723;text-decoration:underline;text-underline-offset:4px}
+
+.filtro-categoria:focus-visible{outline:2px solid #205c51;outline-offset:-4px}
+
+.filtro-categoria.activo:focus-visible{outline-color:white}
+
+@media(hover:hover){.filtro-categoria:not(.activo):hover{background:#f2e4d3}
+.catalogo .filtros-categorias{scrollbar-width:thin;scrollbar-color:#bda287 transparent}
+.filtros-categorias::-webkit-scrollbar{display:block;height:6px}
+}
+
+@media(prefers-reduced-motion:reduce){.filtro-categoria{transition:none;transform:none!important}
+}
+
+
+
+.app{--pino:#285c51;--menta:#ddf1e9;--cobre:#88452b;--cacao:#492d22}
+
+.catalogo:before,.producto-titulo{color:var(--cacao)}
+
+.nueva .boton-red{color:var(--pino)}
+
+.filtros-categorias .filtro-categoria{background:#fffaf2;border-color:#cda986;color:#5a3929}
+
+.filtros-categorias .activo,.filtros-categorias .activo:hover{background:var(--pino);border-color:var(--pino);color:white}
+
+.producto-precio,.precio-producto{color:var(--cobre)}
+
+.precio-label-lista{color:#614638}
+
+.boton-detalles{background:var(--menta);border:1px solid #90b8a8;color:#214f45;min-height:44px;font-weight:700}
+
+.boton-detalles:focus-visible{outline:2px solid var(--pino);outline-offset:2px}
+
+@media(hover:hover){.boton-detalles:hover{background:#c7e7db}
+}
+
+.boton-detalles:active{background:#badccf}
+
+
+
+.producto-acciones .boton-detalles{background:#fff9ed;border-color:#d6bc99;color:#69432c}
+
+.producto-acciones .boton-detalles:is(:hover,:active){background:#f6e8d6}
+
+.modal{background:#e7dfd4}
+
+.modal-contenido{background:linear-gradient(#fff8ece0,#fff8ec8c),url("imagenes/botanico.webp") right top/203% auto repeat-y;min-height:100dvh}
+
+.barra-superior{height:58px;background:#fff9ef;justify-content:space-between}
+
+.barra-superior span{margin:0;font-size:24px}
+
+.volver,#compartir{width:84px;min-height:44px;font:600 13px Manrope,Arial;color:#285c51;background:none;border:none;cursor:pointer}
+
+.volver{justify-content:start;border-radius:8px}
+
+#compartir{text-align:right}
+
+.carrusel-wrapper{padding:10px 16px 0}
+
+.carrusel{aspect-ratio:4/4.3;border-radius:17px;touch-action:pan-y pinch-zoom}
+
+.logo-modal{width:44px;height:44px}
+
+.flecha{width:44px;height:44px}
+
+.punto{width:24px;height:26px;background:radial-gradient(circle,#9c856b 3px,transparent 4px)}
+
+.punto.activo{width:24px;background:radial-gradient(circle,#285c51 5px,transparent 6px)}
+
+.indicadores{padding:4px 0 0;gap:0}
+
+.informacion{text-align:center;padding:14px 18px 25px}
+
+.informacion h2{font-size:34px;color:#492d22;margin-bottom:6px}
+
+.bloque-precio{display:flex;flex-direction:row-reverse;justify-content:center;align-items:baseline;gap:7px;margin-bottom:10px}
+
+.precio-producto{font-size:23px;color:#88452b}
+
+.texto-precio{font:500 14px Manrope,Arial;letter-spacing:0;color:#614638}
+
+.etiquetas{justify-content:center;margin-bottom:14px}
+
+.etiqueta{background:#faedda;color:#684626;border:1px solid #e2cfb5}
+
+.bloque-empaque{background:#fffaf1d9;border:1px solid #ebdbc4;border-radius:16px;padding:12px 16px;margin-bottom:14px;text-align:left}
+
+.titulo-empaque{font-size:21px;color:#285c51}
+
+.empaque-producto{color:#513e31;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+
+.whatsapp{background:#285c51;border-radius:30px;gap:10px}
+
+#estadoCompartir{background:#fffaf1;text-align:center;color:#285c51;font-size:13px}
+
+#estadoCompartir:not(:empty){padding:10px}

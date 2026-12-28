@@ -545,6 +545,7 @@ function abrirPublicacion(indice) {
 
     modal.style.display = "block";
     modal.scrollTop = 0;
+    modal.querySelector(".ficha-scroll").scrollTop = 0;
     modal.tabIndex=-1;
     modal.focus({preventScroll:true});
     document.body.style.overflow = "hidden";

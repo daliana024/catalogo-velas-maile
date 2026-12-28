@@ -1,3 +1,51 @@
+const ahorro = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType || "");
+function versionFoto(url,tipo){
+    const nombre=url.split("/").pop()+"."+tipo+".webp";
+    return disponibles.has(nombre) ? "vista-rapida/"+nombre : url;
+}
+let cambio=0;
+function verImagen(url){
+    const actual=++cambio;
+    const mini=versionFoto(url,"mini"), grande=versionFoto(url,"foto");
+    const vigente=()=>cambio===actual;
+    const mostrar=src=>{
+        if(!vigente())return;
+        imagenGrande.onerror=()=>{
+            if(!vigente())return;
+            imagenGrande.onerror=null;
+            if(src!==url)imagenGrande.src=url;
+        };
+        imagenGrande.src=src;
+    };
+    const previa=CACHE_IMAGENES.get(url);
+    if(previa?.naturalWidth||mini===url||mini===grande)mostrar(grande);
+    else{
+        mostrar(mini);
+        const alta=new Image();
+        alta.fetchPriority="high";
+        alta.src=grande;
+        alta.decode().then(()=>mostrar(grande)).catch(()=>{if(grande!==url)mostrar(url)});
+    }
+}
+function precargarImagen(url){
+    if(!url||ahorro||CACHE_IMAGENES.has(url))return;
+    const img=new Image();
+    img.fetchPriority="low";
+    img.decoding="async";
+    img.onerror=()=>CACHE_IMAGENES.delete(url);
+    img.src=versionFoto(url,"foto");
+    CACHE_IMAGENES.set(url,img);
+    if(CACHE_IMAGENES.size>6)CACHE_IMAGENES.delete(CACHE_IMAGENES.keys().next().value);
+}
+function precargarFotosAlrededor(){
+    const p=productos[productoActual], paso=cambio, indice=fotoActual;
+    if(!p||ahorro)return;
+    setTimeout(()=>{
+        if(paso===cambio&&modal.style.display==="block")
+            precargarImagen(p.imagenes[indice+1]||p.imagenes[indice-1]);
+    },280);
+}
+
 const catalogo = document.getElementById("catalogo");
 const modal = document.getElementById("modal");
 const tituloProducto = document.getElementById("tituloProducto");
@@ -96,6 +144,11 @@ async function cargarProductos(hayCacheVisible = false) {
         }
 
         const data = await respuesta.json();
+        if(hayCacheVisible && JSON.stringify(leerCacheCatalogo())===JSON.stringify(data)){
+            guardarCacheCatalogo(data);
+            return;
+        }
+        if(modal.style.display==="block"){guardarCacheCatalogo(data);return;}
 
         productos = ordenarProductosPorCategoria(
             (data || [])
@@ -354,6 +407,7 @@ function renderizarProductosFiltrados() {
     const lista = document.getElementById("listaProductosCatalogo");
     if (!lista) return;
 
+    observadorImagenes?.disconnect();
     lista.innerHTML = "";
 
     const visibles = productosFiltrados();
@@ -390,11 +444,14 @@ function crearTarjetaProducto(producto, indice, posicionVisible) {
     foto.decoding = "async";
     foto.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
 
+    const original=producto.imagenes[0];
+    const reducida=versionFoto(original,"mini");
+    if(reducida!==original)foto.onerror=()=>{foto.onerror=null;foto.src=original};
     if (posicionVisible < 2) {
-        foto.src = producto.imagenes[0];
+        foto.src = reducida;
         foto.fetchPriority = posicionVisible === 0 ? "high" : "auto";
     } else {
-        foto.dataset.src = producto.imagenes[0];
+        foto.dataset.src = reducida;
         foto.loading = "lazy";
     }
 
@@ -468,7 +525,7 @@ function crearObservadorImagenes() {
                 observador.unobserve(img);
             });
         },
-        { rootMargin: "280px 0px", threshold: 0.01 }
+        { rootMargin: ahorro?"80px 0px":"420px 0px", threshold: 0.01 }
     );
 }
 
@@ -541,7 +598,6 @@ function abrirPublicacion(indice) {
     renderizarEtiquetas(producto.etiquetas);
     crearIndicadores();
     actualizarImagen();
-    precargarFotosAlrededor();
 
     modal.style.display = "block";
     modal.scrollTop = 0;
@@ -561,6 +617,8 @@ function abrirPublicacion(indice) {
 }
 
 function cerrarModal() {
+    cambio++;
+    solicitud?.abort();
     document.querySelector(".app").inert=false;
     document.querySelector('.producto-imagen-contenedor[data-indice="'+productoActual+'"]')?.focus({preventScroll:true});
     if (modal) modal.style.display = "none";
@@ -597,9 +655,10 @@ function actualizarImagen() {
     if (!producto || !producto.imagenes.length) return;
 
     const url = producto.imagenes[fotoActual];
-    prepararAdjunto(url);
+    adjunto=null;
+    solicitud?.abort();
 
-    imagenGrande.src = url;
+    verImagen(url);
     imagenGrande.alt = `${producto.titulo} - Foto ${fotoActual + 1}`;
     imagenGrande.decoding = "async";
     imagenGrande.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
@@ -704,34 +763,6 @@ function actualizarIndicadores() {
     });
 }
 
-function precargarImagen(url) {
-    if (!url || CACHE_IMAGENES.has(url)) return;
-
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
-    CACHE_IMAGENES.set(url, img);
-}
-
-function precargarFotosAlrededor() {
-    const producto = productos[productoActual];
-    if (!producto || producto.imagenes.length <= 1) return;
-
-    [fotoActual + 1, fotoActual - 1].forEach((indice) => {
-        if (indice >= 0 && indice < producto.imagenes.length) {
-            precargarImagen(producto.imagenes[indice]);
-        }
-    });
-
-    const siguienteDos = fotoActual + 2;
-    if (siguienteDos < producto.imagenes.length && "requestIdleCallback" in window) {
-        requestIdleCallback(
-            () => precargarImagen(producto.imagenes[siguienteDos]),
-            { timeout: 700 }
-        );
-    }
-}
-
 const estadoFoto=document.getElementById("estadoCompartir");
 let adjunto, solicitud;
 async function prepararAdjunto(url){
@@ -755,6 +786,11 @@ document.getElementById("compartir").onclick=async ()=>{
     const datos={title:p.titulo,text,url};
     try{
         if(navigator.share){
+            if(!ahorro && adjunto?.url!==url && navigator.canShare){
+                const turno=cambio;
+                await Promise.race([prepararAdjunto(url),new Promise(resolve=>setTimeout(resolve,1500))]);
+                if(turno!==cambio)return;
+            }
             if(adjunto?.url===url && navigator.canShare({files:[adjunto.file],text})){
                 await navigator.share({files:[adjunto.file],text});
             }else await navigator.share(datos);

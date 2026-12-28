@@ -10,7 +10,7 @@
     <link rel="preload" as="image" href="imagenes/portada.webp" fetchpriority="high">
 <link rel="preconnect" href="https://wheowewslcmhbqchzjik.supabase.co" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos.css?v=botanico-1">
 <link rel='stylesheet' href='coleccion.css?v=pie-9'></head>
 
@@ -69,7 +69,7 @@
 
             <div id="carrusel" class="carrusel">
 
-                <img id="imagenGrande" class="imagen-modal-producto" src="" alt="">
+                <img fetchpriority="high" id="imagenGrande" class="imagen-modal-producto" src="" alt="">
 
                 <img class="logo-modal" src="imagenes/logo-maile.webp" alt="" aria-hidden="true" width="58" height="58" decoding="async">
 
@@ -113,7 +113,36 @@
 </div>
 
 <script src="supabase-config.js?v=20260914-6"></script>
-<script src="script.js?v=ficha-7"></script>
+<script src="vista-rapida/archivos.js?v=10"></script><script src="script.js?v=fluida-10"></script>
 
-</body>
+<style>
+.ficha-scroll{container-type:inline-size}
+.ficha-scroll .carrusel-wrapper{flex:1 1 0;min-height:155px;max-height:calc((100cqw - 32px)*var(--alto,1.2) + 10px)}
+.carrusel{height:100%;aspect-ratio:auto}
+.informacion{padding-top:clamp(6px,1.6dvh,16px)}
+.informacion h2{font-size:clamp(28px,8cqw,35px);text-wrap:balance}
+.etiquetas{row-gap:5px}
+.ficha-scroll.compacta .informacion{padding:5px 12px 0}
+.compacta .informacion h2,.compacta .bloque-precio,.compacta .etiquetas{margin-bottom:5px}
+.compacta .etiqueta{font-size:12px}
+.ficha-scroll.holgada .informacion{margin-block:auto;padding-block:14px}
+</style>
+<script>
+(()=>{
+const zona=document.querySelector('.ficha-scroll'),img=document.querySelector('#imagenGrande'),gallery=document.querySelector('.carrusel-wrapper');
+function ajustar(){
+ if(!img.naturalWidth||!zona.clientHeight)return;
+ const ratio=img.naturalHeight/img.naturalWidth;
+ zona.style.setProperty('--alto',Math.max(.65,Math.min(1.55,ratio)));
+ zona.classList.remove('compacta','holgada');
+ const libre=zona.clientHeight-document.querySelector('.informacion').offsetHeight-document.querySelector('#indicadores').offsetHeight;
+ const ideal=(zona.clientWidth-32)*ratio;
+ if(libre<ideal-24||libre<280)zona.classList.add('compacta');
+ else if(libre>ideal+60)zona.classList.add('holgada');
+}
+img.addEventListener('load',()=>{zona.scrollTop=0;ajustar()});
+new ResizeObserver(ajustar).observe(zona);
+document.fonts.ready.then(ajustar);
+})();
+</script></body>
 </html>

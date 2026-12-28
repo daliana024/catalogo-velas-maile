@@ -215,3 +215,17 @@ body,html{overflow-x:clip}
 .empaque-producto{font-size:14px;color:#513e31;white-space:normal}
 .consulta-fija{flex:none;padding:10px 18px calc(12px + env(safe-area-inset-bottom))}
 @media(max-height:680px){.barra-superior{height:46px}.bloque-precio,.etiquetas{margin-bottom:5px}.consulta-fija{padding-top:6px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}.whatsapp{height:46px}}
+
+/* Ficha de producto */
+.informacion{padding:16px 21px 0}
+.informacion h2{font-size:35px;font-weight:600;margin-bottom:9px}
+.bloque-precio{margin-bottom:10px}
+.precio-producto{color:#99582f;font-size:22px}
+.etiquetas{gap:0;margin-bottom:17px}
+.etiqueta{border:none;background:none;font:500 13px Manrope,Arial;color:#735339;padding:0}
+.etiqueta+.etiqueta:before{content:"·";font-weight:700;color:#ad804a;padding:0 9px}
+.bloque-empaque{border-block:1px solid #d7bd95;padding:12px 0;gap:10px}
+.titulo-empaque{display:flex;align-items:center;gap:9px;font-size:22px;color:#285c51}
+.empaque-producto{font:500 14px Manrope,Arial;color:#644430}
+.consulta-fija{padding:19px 21px 12px}
+.modal:focus{outline:0}

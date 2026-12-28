@@ -174,3 +174,26 @@ body,html{overflow-x:clip}
 #estadoCompartir{background:#fffaf1;text-align:center;color:#285c51;font-size:13px}
 
 #estadoCompartir:not(:empty){padding:10px}
+
+.marca-franja{height:1px;margin-bottom:-1px}
+.franja{
+    --margen:18px;
+    position:sticky;top:0;z-index:12;
+    margin:0 calc(-1 * var(--margen)) 8px;
+    padding:0 var(--margen);
+    isolation:isolate;
+}
+@media(max-width:390px){.franja{--margen:12px}}
+.franja::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(100deg,#f9ecdb55,#f9f3e866),url("imagenes/botanico.webp") right 17%/203% auto #faf1e3;
+    box-shadow:0 1px #b6916255,0 4px 10px #54311e14;
+    opacity:0;transition:opacity 180ms ease-out;
+}
+.franja.fija::before{opacity:1}
+.catalogo .franja .filtros-categorias{
+    position:relative;background:transparent;box-shadow:none;clip-path:none;
+    backdrop-filter:none;margin:0;
+}
+.franja .filtro-categoria{padding-inline:11px}
+@media(prefers-reduced-motion:reduce){.franja::before{transition:none}}

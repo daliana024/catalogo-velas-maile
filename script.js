@@ -43,6 +43,7 @@ let ultimoCambioFoto = 0;
 let desplazamientoActual = 0;
 let frameArrastre = 0;
 let observadorImagenes = null;
+let observadorFranja = null;
 
 const CACHE_IMAGENES = new Map();
 
@@ -281,7 +282,10 @@ function productosFiltrados() {
     return [...new Set([...mezcla,...pendientes])];
 }
 
+
 function renderizarCatalogo() {
+    const desplazamiento = catalogo.querySelector(".filtros-categorias")?.scrollLeft || 0;
+    observadorFranja?.disconnect();
     destruirObservadorImagenes();
     catalogo.innerHTML = "";
 
@@ -291,7 +295,18 @@ function renderizarCatalogo() {
     lista.className = "catalogo-lista";
     lista.id = "listaProductosCatalogo";
 
-    catalogo.append(filtros, lista);
+    const marca = document.createElement("div");
+    marca.className = "marca-franja";
+    const franja = document.createElement("div");
+    franja.className = "franja";
+    franja.append(filtros);
+    catalogo.append(marca, franja, lista);
+    filtros.scrollLeft = desplazamiento;
+    // Iniciar el fundido antes de que la barra llegue al borde.
+    const actualizarFondo = () => franja.classList.toggle("fija", marca.getBoundingClientRect().bottom <= 24);
+    actualizarFondo();
+    observadorFranja = new IntersectionObserver(actualizarFondo, {rootMargin:"-24px 0px 0px 0px"});
+    observadorFranja.observe(marca);
     crearObservadorImagenes();
     renderizarProductosFiltrados();
 }
@@ -494,8 +509,9 @@ catalogo?.addEventListener("click", (evento) => {
         mostrarFiltro(filtro);
         if(estabaArriba){
             const lista = document.getElementById("listaProductosCatalogo");
-            const margen = parseFloat(getComputedStyle(barra).marginBottom) || 0;
-            window.scrollBy({top:lista.getBoundingClientRect().top-barra.offsetHeight-margen,behavior:"instant"});
+            const franja = barra.parentElement;
+            const margen = parseFloat(getComputedStyle(franja).marginBottom) || 0;
+            window.scrollBy({top:lista.getBoundingClientRect().top-franja.offsetHeight-margen,behavior:"instant"});
         }
         return;
     }

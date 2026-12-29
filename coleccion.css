@@ -241,3 +241,48 @@ body,html{overflow-x:clip}
 .consulta-fija .bloque-empaque{padding:5px 0;margin-bottom:7px}
 .carrusel-wrapper{padding-top:5px}
 }
+
+/* Pestaña botánica */
+.modal{background:#211a1666}
+.modal-contenido{position:absolute;bottom:0;left:0;right:0;height:auto;min-height:0;max-height:94vh;max-height:94dvh;border-radius:26px 26px 0 0;overflow:hidden;box-shadow:0 -7px 30px #35231225;padding:0;background-color:#fff9ee}
+.barra-superior{position:relative;height:46px;border:none;background:transparent;touch-action:none;cursor:grab;user-select:none}
+.barra-superior .tirador{width:48px;height:5px;background:#b8aa99;border-radius:20px}
+.ficha-scroll{flex:0 1 auto}
+.ficha-scroll .carrusel-wrapper{padding:0 14px;flex:none}
+.ficha-scroll .carrusel{width:100%;height:auto;aspect-ratio:1}
+.informacion{padding:14px 14px 0}
+.informacion h2{font-size:30px;margin-bottom:6px}
+.indicadores:not([hidden])+.informacion{padding-top:1px}
+.bloque-precio{margin-bottom:7px}
+.etiquetas{margin:0;row-gap:3px}
+.etiquetas:empty{display:none}
+.informacion .bloque-empaque{margin:12px 0 0;border:0;background:none;padding:0;gap:9px}
+.consulta-fija{background:none;padding:15px 18px calc(14px + env(safe-area-inset-bottom))}
+@media(max-height:685px){.informacion{padding-top:7px}.informacion .bloque-empaque{margin-top:6px}.consulta-fija{padding-top:9px}}
+.modal-contenido{max-height:97dvh}
+.ficha-scroll .carrusel-wrapper{width:min(100%,calc(97dvh - 314px - env(safe-area-inset-bottom)));margin-inline:auto}
+.etiquetas{display:block;line-height:1.28;text-wrap:balance}
+.etiqueta{display:inline-block;white-space:nowrap}
+@media(max-height:740px){
+.ficha-scroll .carrusel-wrapper{width:min(100%,calc(97dvh - 270px - env(safe-area-inset-bottom)))}
+.barra-superior{height:44px}
+.informacion{padding:6px 10px 0}
+.informacion h2{font-size:26px;margin-bottom:3px}
+.bloque-precio{margin-bottom:4px}
+.etiqueta{font-size:12px}
+.etiquetas{line-height:17px}
+.informacion .bloque-empaque{margin-top:6px}
+.consulta-fija{padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.whatsapp{min-height:44px;height:44px}
+}
+@media(max-height:500px) and (orientation:landscape){
+.modal-contenido{max-width:740px}
+.ficha-scroll{display:grid;grid-template-columns:40% 60%;align-items:center}
+.ficha-scroll .carrusel-wrapper{width:min(100%,calc(97dvh - 110px))}
+.indicadores{display:none}.informacion{grid-column:2;grid-row:1}
+}.modal-contenido{background:linear-gradient(90deg,#fff8ec26,#fff9eee0 27%,#fff9eee0 73%,#fff8ec26),url("imagenes/botanico.webp") right bottom / 203% auto #fff9ef}
+.informacion h2{font-size:33px;line-height:1.05;text-wrap:balance}
+.informacion .etiquetas{display:flex;gap:3px 17px;justify-content:center;flex-wrap:wrap}
+.informacion .etiqueta+.etiqueta:before{content:none}
+.informacion .etiqueta{padding:0;font-size:13px;color:#674630}
+@media(max-height:685px){.informacion h2{font-size:29px}.informacion .etiquetas{gap:2px 12px}.informacion .etiqueta{font-size:12px}}

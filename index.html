@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos.css?v=botanico-1">
-<link rel='stylesheet' href='coleccion.css?v=pie-9'></head>
+<link rel='stylesheet' href='coleccion.css?v=panel-12'></head>
 
 <body>
 
@@ -58,8 +58,8 @@
     <div class="modal-contenido">
 
         <div class="barra-superior">
-            <button class="volver" type="button" onclick="volverCatalogo()" aria-label="Volver al catálogo">Volver</button>
-            <span>Velas Maile</span>
+            <button class="volver" type="button" onclick="volverCatalogo()" aria-label="Volver al catálogo">Cerrar</button>
+            <span class="tirador" aria-hidden="true"></span>
             <button id="compartir" type="button">Compartir</button>
         </div>
         <div class="ficha-scroll" tabindex="0" role="region" aria-label="Fotos e información de la vela">
@@ -92,16 +92,16 @@
                 <p id="precioProducto" class="precio-producto"></p>
             </div>
 
-            <div id="etiquetasProducto" class="etiquetas"></div>
+            <div id="etiquetasProducto" class="etiquetas"></div><div class="bloque-empaque">
+                <span class="titulo-empaque"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" fill="none" aria-hidden="true"><rect x="2" y="8" width="20" height="4" rx="1"/><path d="M4 12v8q0 1 1 1h14q1 0 1-1v-8M12 8v13M12 8C11 1 5 1 5 5q0 3 7 3c1-7 7-7 7-3q0 3-7 3Z"/></svg> Empaque</span>
+                <p id="empaqueProducto" class="empaque-producto"></p>
+            </div>
 
 
         </div>
         </div>
         <div class="consulta-fija">
-            <div class="bloque-empaque">
-                <span class="titulo-empaque"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" fill="none" aria-hidden="true"><rect x="2" y="8" width="20" height="4" rx="1"/><path d="M4 12v8q0 1 1 1h14q1 0 1-1v-8M12 8v13M12 8C11 1 5 1 5 5q0 3 7 3c1-7 7-7 7-3q0 3-7 3Z"/></svg> Empaque</span>
-                <p id="empaqueProducto" class="empaque-producto"></p>
-            </div>
+
             <a id="botonWhatsapp" class="whatsapp" href="#" target="_blank" rel="noopener noreferrer">
                 Consultar por WhatsApp
             </a>
@@ -113,36 +113,4 @@
 </div>
 
 <script src="supabase-config.js?v=20260914-6"></script>
-<script src="vista-rapida/archivos.js?v=10"></script><script src="enlaces.js?v=11"></script><script src="script.js?v=enlaces-11"></script>
-
-<style>
-.ficha-scroll{container-type:inline-size}
-.ficha-scroll .carrusel-wrapper{flex:1 1 0;min-height:155px;max-height:calc((100cqw - 32px)*var(--alto,1.2) + 10px)}
-.carrusel{height:100%;aspect-ratio:auto}
-.informacion{padding-top:clamp(6px,1.6dvh,16px)}
-.informacion h2{font-size:clamp(28px,8cqw,35px);text-wrap:balance}
-.etiquetas{row-gap:5px}
-.ficha-scroll.compacta .informacion{padding:5px 12px 0}
-.compacta .informacion h2,.compacta .bloque-precio,.compacta .etiquetas{margin-bottom:5px}
-.compacta .etiqueta{font-size:12px}
-.ficha-scroll.holgada .informacion{margin-block:auto;padding-block:14px}
-</style>
-<script>
-(()=>{
-const zona=document.querySelector('.ficha-scroll'),img=document.querySelector('#imagenGrande'),gallery=document.querySelector('.carrusel-wrapper');
-function ajustar(){
- if(!img.naturalWidth||!zona.clientHeight)return;
- const ratio=img.naturalHeight/img.naturalWidth;
- zona.style.setProperty('--alto',Math.max(.65,Math.min(1.55,ratio)));
- zona.classList.remove('compacta','holgada');
- const libre=zona.clientHeight-document.querySelector('.informacion').offsetHeight-document.querySelector('#indicadores').offsetHeight;
- const ideal=(zona.clientWidth-32)*ratio;
- if(libre<ideal-24||libre<280)zona.classList.add('compacta');
- else if(libre>ideal+60)zona.classList.add('holgada');
-}
-img.addEventListener('load',()=>{zona.scrollTop=0;ajustar()});
-new ResizeObserver(ajustar).observe(zona);
-document.fonts.ready.then(ajustar);
-})();
-</script></body>
-</html>
+<script src="vista-rapida/archivos.js?v=10"></script><script src="enlaces.js?v=11"></script><script src="script.js?v=panel-12"></script></body></html>

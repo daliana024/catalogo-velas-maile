@@ -1,6 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id),panel=el('editor'),precio=el('precio'),titulo=el('titulo');
-const listaProductos=el('listaProductos'), aviso=el('aviso'), estado=el('estado'),ver=el('ver');
+const listaProductos=el('listaProductos'), aviso=el('aviso'), estado=el('estado');
 const loginPanel=el('loginPanel'),adminPanel=el('adminPanel'),loginForm=el('loginForm'),mensajeLogin=el('mensajeLogin');
 const borrar=el('borrar'),guardar=el('guardarProducto');
 el('cajas').append(el('selectorEmpaque'));
@@ -215,8 +215,7 @@ function portada(i){
 form.onsubmit=e=>{
  e.preventDefault();const caja=form.querySelector('.opcion-empaque.seleccionada'),cats=[...form.querySelectorAll('.opcion-categoria.seleccionada')];
  if(!enc||!foto.naturalWidth||!titulo.value.trim()||!precio.value.trim()||!caja||!cats.length){estado.textContent='Agrega una foto, el nombre, el empaque y al menos una categoría.';return}
- el('verNombre').textContent=titulo.value;el('verPrecio').textContent='$'+precio.value+' por docena';el('verInfo').textContent=caja.dataset.valor+' · '+cats.map(b=>b.dataset.valor).join(', ');
- el('verImagen').src=foto.src;pintar(el('verImagen'),enc);el('estadoGuardar').textContent='';ver.showModal()
+ guardarVela();
 };
 const iconos=['M3 9l9-5 9 5-9 5zM3 9v9l9 5 9-5V9M12 14v9M7 7l9 5v4','M4 6h13v15H4zM4 6l4-4h13v15l-4 4M17 6l4-4M8 17V4M8 17h13','M8 7L6 3l6 1 6-1-2 4q7 8 4 13-8 4-16 0Q1 15 8 7ZM7 8h10m-5 0-3 5m3-5 4 4','M3 19h18v2H3zM5 19V11a7 7 0 0 1 14 0v8M12 4V2M8 13v-2q0-2 2-3','M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C0 9 7-4 12 9c12 0 5-13 0 0'];
 function icono(path,size){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'}
@@ -354,7 +353,7 @@ let ocupado=false,usuario=null,revision=0,inicial='',modificado=false;
 function liberar(){
     for(const f of fotos)if(f.file)URL.revokeObjectURL(f.url);
     fotos=[];enc=null;foto.onload=null;
-    for(const img of [foto,imagen,el('verImagen')])img.removeAttribute('src');
+    for(const img of [foto,imagen])img.removeAttribute('src');
     gal.replaceChildren();
 }
 function firma(){
@@ -367,7 +366,6 @@ function abrir(producto={}){
     precio.value=fmt(String(p.precio??''));
     estado.textContent='';
     el('nombreEditor').textContent=p.id?'Editar vela':'Nueva vela';
-    guardar.textContent=p.id?'Guardar cambios':'Publicar vela';
     borrar.hidden=!p.id;
     for(const b of opciones){
         const nombre=b.dataset.valor;
@@ -406,10 +404,9 @@ async function cerrar(d){
 panel.onclose=()=>{if(!panel.open)liberar()};
 el('cerrarEditor').onclick=()=>cerrar(panel);
 el('salirFoto').onclick=()=>cerrar(ventana);
-el('volverEdicion').onclick=()=>cerrar(ver);
-for(const d of [panel,ventana,ver]){
+for(const d of [panel,ventana]){
     d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();cerrar(d)};
-    const barra=d===ver?ver:d.querySelector('header');
+    const barra=d.querySelector('header');
     if(!barra)continue;
     let gesto;
     barra.onpointerdown=e=>{
@@ -434,7 +431,8 @@ window.addEventListener('beforeunload',e=>{
 });
 function bloquear(valor){
     ocupado=valor;
-    for(const d of [panel,ver])d.inert=valor;
+    panel.inert=valor;
+    guardar.disabled=valor;
 }
 picker.onchange=async()=>{
     const lote=Array.from(picker.files);picker.value='';
@@ -469,15 +467,15 @@ async function subir(f){
     f.publicada=storage.getPublicUrl(ruta).data.publicUrl;
     return f.publicada;
 }
-guardar.onclick=async()=>{
-    if(ocupado||!ver.open)return;
-    const salida=el('estadoGuardar');
+async function guardarVela(){
+    if(ocupado||!panel.open||ventana.open||confirmacion.open)return;
+    const salida=estado;
     bloquear(true);salida.textContent='Guardando…';
     try{
         await verificar();
         const urls=[];
         for(const f of fotos)urls.push(await subir(f));
-        if(!ver.open||!usuario)return;
+        if(!panel.open||!usuario)return;
         urls[0]=conMarco(urls[0],enc);
         const datos={titulo:titulo.value.trim(),precio:Number(precio.value.replace(/\D/g,'')),
             descripcion:form.querySelector('.opcion-empaque.seleccionada').dataset.valor,
@@ -487,7 +485,7 @@ guardar.onclick=async()=>{
         const consulta=p.id?tabla.update(datos).eq('id',p.id):tabla.insert({...datos,orden:0});
         const {error}=await consulta.select('id').single();
         if(error)throw error;
-        ver.close();panel.close();aviso.textContent='Vela guardada.';
+        panel.close();aviso.textContent='Vela guardada.';
         await cargarProductos();
     }catch(e){salida.textContent=e.message==='sesion'?'La sesión no está disponible. Revisa tu conexión.':'No se pudo confirmar el guardado. Comprueba la conexión y los permisos.'}
     finally{bloquear(false)}
@@ -519,7 +517,7 @@ async function cargarProductos(){
 }
 function salir(){
     revision++;usuario=null;
-    for(const d of [confirmacion,ver,ventana,panel])if(d.open)d.close();
+    for(const d of [confirmacion,ventana,panel])if(d.open)d.close();
     p=null;liberar();listado=[];listaProductos.replaceChildren();loginForm.reset();form.reset();
     buscar.value=aviso.textContent='';
     categoria='Todos';for(const b of filtros.children)b.setAttribute('aria-pressed',b.textContent===categoria);

@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="admin.css?v=20">
+    <link rel="stylesheet" href="admin.css?v=21">
 </head>
 
 <body>
@@ -98,7 +98,7 @@
 
 
 <button id="borrar" type="button" hidden>Eliminar vela</button></form>
-<footer><p id="estado" aria-live="polite" role="status"></p><button form="productoForm">Vista previa</button></footer>
+<footer><p id="estado" aria-live="polite" role="status"></p><button id="guardarProducto" type="submit" form="productoForm">Guardar cambios</button></footer>
 </dialog>
 <section class="productos-admin"><div id="listaProductos"></div></section>
 </section></main>
@@ -112,7 +112,6 @@
 <div class="ejes"><div><label for="horizontal">Horizontal <output id="hx"></output></label><div class="regla horizontal"><input type="range" id="horizontal" min="-50" max="50" step=".1"></div></div><div><label for="vertical">Vertical <output id="vy"></output></label><div class="regla vertical"><input type="range" id="vertical" min="-50" max="50" step=".1"></div></div></div>
 </aside></div>
 <footer><button id="salirFoto">Cancelar</button><button id="listo">Aplicar encuadre</button></footer></dialog>
-<dialog id="ver" aria-labelledby="verNombre"><header><h2>Vista previa</h2></header><div id="vistaFoto" style="overflow:hidden;aspect-ratio:1;border-radius:18px"><img id="verImagen"></div><h2 id="verNombre"></h2><strong id="verPrecio"></strong><p id="verInfo"></p><button id="volverEdicion">Seguir editando</button><p id="estadoGuardar" role="status"></p><button id="guardarProducto">Guardar cambios</button></dialog>
 <dialog id="confirmar" aria-labelledby="pregunta">
 <h2 id="pregunta"></h2><p id="explicacion"></p>
 <form method="dialog"><button value="cancelar" autofocus>Cancelar</button><button value="aceptar" id="aceptar"></button></form>
@@ -120,5 +119,5 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="supabase-config.js?v=admin15"></script>
 <script src="encuadre.js?v=20"></script>
-<script src="admin.js?v=20"></script>
+<script src="admin.js?v=21"></script>
 </body></html>

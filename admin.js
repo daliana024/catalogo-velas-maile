@@ -72,7 +72,7 @@ function dibujar(mover=true){
  z.value=Math.round(v.k*100);g.value=v.a-cuarto;
  el('nivel').textContent=Number(v.k.toFixed(2)).toLocaleString('es-CO')+'×';
  el('grados').textContent=Number((v.a-cuarto).toFixed(1))+'°';
- if(pendiente!==false&&historial.length&&['x','y','k','a','cuarto'].every(k=>Math.abs(Number(historial.at(-1)[k])-Number(copia()[k]))<1e-8))historial.pop();
+ if(!dedos.size&&pendiente!==false&&historial.length&&['x','y','k','a','cuarto'].every(k=>Math.abs(Number(historial.at(-1)[k])-Number(copia()[k]))<1e-8))historial.pop();
  el('atras').disabled=!historial.length;
  clearTimeout(fin);marco.classList.toggle('mov',mover);
  if(mover)fin=setTimeout(()=>marco.classList.remove('mov'),700);
@@ -94,7 +94,7 @@ function abrirFoto(){
 }
 el('ajustar').onclick=el('foto').onclick=abrirFoto;
 el('salirFoto').onclick=()=>ventana.close();
-ventana.onclose=()=>dedos.clear();
+ventana.onclose=()=>{cancelAnimationFrame(cuadro);cuadro=0;dedos.clear()};
 el('listo').onclick=()=>{modificado=true;enc={...v};pintar(el('foto'),enc);ventana.close()};
 el('rest').onclick=()=>{registrarPaso();restaurar(original)};
 function cambiar(k,a,origen=v,px=0,py=0,dx=0,dy=0){
@@ -108,32 +108,72 @@ z.oninput=()=>cambiar(z.value/100,v.a);
 g.oninput=()=>cambiar(v.k,cuarto+Number(g.value));
 
 
+let movido,previo,tocado,rectFoto,cuadro=0,anguloPrevio,giroTotal;
 function medir(){
- const [a,b=a]=dedos.values(),r=marco.getBoundingClientRect();
- return {x:((a.x+b.x)/2-r.left)/r.width-.5,y:((a.y+b.y)/2-r.top)/r.width-.5,d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x)/rad}
+ const [a,b=a]=dedos.values();
+ return {x:((a.x+b.x)/2-rectFoto.left)/rectFoto.width-.5,
+         y:((a.y+b.y)/2-rectFoto.top)/rectFoto.width-.5,
+         d:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y)),
+         a:Math.atan2(b.y-a.y,b.x-a.x)/rad};
 }
-let movido,previo,tocado;
+function anclar(){
+ rectFoto=marco.getBoundingClientRect();
+ inicio=medir();base={...v};anguloPrevio=inicio.a;giroTotal=0;
+}
+function desplazarFoto(){
+ cuadro=0;
+ if(!dedos.size||!ventana.open)return;
+ const b=medir(),dx=b.x-inicio.x,dy=b.y-inicio.y;
+ if(dedos.size===1){
+    const distancia=Math.hypot(dx,dy)*rectFoto.width;
+    if(!movido&&distancia<3)return;
+    // Al llegar al borde, invertir la dirección debe surtir efecto enseguida.
+    const factor=.8*(movido?1:1-2/distancia);
+    movido=true;
+    v.x+=dx*factor;v.y+=dy*factor;
+    const co=Math.cos(v.a*rad),si=Math.sin(v.a*rad),lado=Math.abs(co)+Math.abs(si);
+    const minimo=Math.max((lado+2*Math.abs(co*v.x+si*v.y))/v.w,
+                          (lado+2*Math.abs(-si*v.x+co*v.y))/v.h);
+    // Ampliar solo lo imprescindible si al mover se descubriría un borde vacío.
+    v.k=Math.max(v.k,Math.min(1.35,minimo));
+    inicio=b;
+    dibujar();
+    return;
+ }
+ giroTotal+=(b.a-anguloPrevio+540)%360-180;
+ anguloPrevio=b.a;
+ const giro=Math.sign(giroTotal)*Math.max(0,Math.abs(giroTotal)-6);
+ const a=base.a+giro;
+ cuarto=Math.round(a/90)*90;
+ const escala=base.k*b.d/inicio.d;
+ cambiar(escala,a,base,inicio.x,inicio.y,dx,dy);
+}
+function completarMovimiento(){
+ if(!cuadro)return;
+ cancelAnimationFrame(cuadro);
+ desplazarFoto();
+}
 marco.onpointerdown=e=>{
  if(dedos.size>=2||e.button!==0)return;
- if(!dedos.size){previo=copia();tocado={t:performance.now(),x:e.clientX,y:e.clientY}}
+ completarMovimiento();
+ if(!dedos.size){
+    previo=copia();tocado={t:performance.now(),x:e.clientX,y:e.clientY};
+ }
  try{marco.setPointerCapture(e.pointerId)}catch{}
  dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
- movido=dedos.size>1;inicio=medir();base={...v}
+ movido=dedos.size>1;
+ anclar();
 };
 marco.onpointermove=e=>{
  if(!dedos.has(e.pointerId))return;
  dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
- const b=medir(),dx=b.x-inicio.x,dy=b.y-inicio.y;
- if(!movido&&Math.hypot(dx,dy)<.008)return;
- movido=true;
- const a=base.a+((b.a-inicio.a+540)%360-180);
- cuarto=Math.round(a/90)*90;
- const ajuste=dedos.size===1?Math.min(1.22,1+2*Math.max(Math.abs(dx),Math.abs(dy))):1;
- cambiar(Math.max(ajuste,base.k*b.d/inicio.d),a,base,inicio.x,inicio.y,dx,dy);
+ if(!cuadro)cuadro=requestAnimationFrame(desplazarFoto);
 };
 marco.onpointerup=marco.onpointercancel=marco.onlostpointercapture=e=>{
- if(!dedos.delete(e.pointerId))return;
- if(dedos.size){base={...v};inicio=medir();movido=true;return}
+ if(!dedos.has(e.pointerId))return;
+ completarMovimiento();
+ dedos.delete(e.pointerId);
+ if(dedos.size){anclar();movido=true;return}
  if(movido&&previo&&['x','y','k','a'].some(k=>Math.abs(v[k]-previo[k])>1e-8))registrarPaso(previo);
  const ahora=performance.now();
  if(!movido&&e.type==='pointerup'&&ahora-tocado.t<300){

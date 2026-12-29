@@ -95,10 +95,12 @@ let observadorFranja = null;
 
 const CACHE_IMAGENES = new Map();
 
+const consultaMaile = new URLSearchParams(location.search);
+const velaSolicitada = consultaMaile.get("vela");
 iniciarCatalogo();
 
 function iniciarCatalogo() {
-    const cache = leerCacheCatalogo();
+    const cache = velaSolicitada ? null : leerCacheCatalogo();
 
     if (cache?.length) {
         productos = ordenarProductosPorCategoria(
@@ -164,6 +166,20 @@ async function cargarProductos(hayCacheVisible = false) {
         }
 
         renderizarCatalogo();
+        if(velaSolicitada){
+            const indice = productos.findIndex(p=>String(p.id)===velaSolicitada);
+            if(indice>=0){
+                const foto=Number(consultaMaile.get("foto"))-1;
+                history.replaceState(null,"",location.pathname);
+                abrirPublicacion(indice, Number.isInteger(foto) && productos[indice].imagenes[foto] ? foto : 0);
+            }else{
+                const aviso=document.createElement("p");
+                aviso.className="mensaje-catalogo";
+                aviso.textContent="Esta vela ya no está disponible. Explora la colección actual.";
+                catalogo.prepend(aviso);
+                aviso.scrollIntoView();
+            }
+        }
 
     } catch (error) {
         console.error("ERROR CARGANDO CATÁLOGO:", error);
@@ -582,12 +598,12 @@ catalogo?.addEventListener("click", (evento) => {
     abrirPublicacion(indice);
 });
 
-function abrirPublicacion(indice) {
+function abrirPublicacion(indice, primeraFoto=0) {
     const producto = productos[indice];
     if (!producto || !modal) return;
 
     productoActual = indice;
-    fotoActual = 0;
+    fotoActual = primeraFoto;
 
     tituloProducto.textContent = producto.titulo;
     precioProducto.textContent = formatearPrecio(producto.precio);
@@ -804,8 +820,14 @@ document.getElementById("compartir").onclick=async ()=>{
 };
 botonWhatsapp.prepend(document.querySelector(".boton-red svg").cloneNode(true));
 function actualizarWhatsapp(producto) {
-    const foto=producto.imagenes[fotoActual];
-    const mensaje="Hola, MAILE. Me interesa "+producto.titulo+" ("+formatearPrecio(producto.precio)+" por docena). ¿Me cuentan qué opciones de personalización tienen y cuánto tarda la entrega?\n\nEsta es la foto que elegí:\n"+foto;
+    const base="https://daliana024.github.io/catalogo-velas-maile/";
+    const ficha=typeof enlacesMaile==="undefined"?null:enlacesMaile[producto.id];
+    const imagen=producto.imagenes[fotoActual].split("/").pop();
+    const n=ficha?.fotos.indexOf(imagen) ?? -1;
+    const vigente=n===fotoActual && ficha?.titulo===producto.titulo && Number(ficha?.precio)===producto.precio;
+    const enlace=vigente ? base+"v/"+ficha.slug+(n?"-foto-"+(n+1):"")+"/"
+        : base+"?vela="+encodeURIComponent(producto.id)+"&foto="+(fotoActual+1);
+    const mensaje="Hola, me interesa esta vela. 🤍\n\n"+enlace;
     botonWhatsapp.href =
         "https://wa.me/573008866132?text=" + encodeURIComponent(mensaje);
 }

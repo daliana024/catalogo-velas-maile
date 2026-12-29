@@ -230,7 +230,7 @@ function normalizarProducto(producto) {
         etiquetas: normalizarEtiquetas(producto.etiquetas),
         aumento: Math.min(300,Math.max(100,Number(fotos[0]?.match(/#maile-z=(\d+)$/)?.[1])||100))/100,
         imagenes: fotos.map(sinMarco),
-        marco: leerMarco(fotos[0]),
+        marcos: fotos.map(leerMarco),
         empaque: producto.descripcion || "Sin especificar",
         orden: Number(producto.orden) || 0,
         posicion_x: limitarPorcentaje(producto.posicion_x ?? 50),
@@ -470,7 +470,7 @@ function crearTarjetaProducto(producto, indice, posicionVisible) {
 
     foto.style.scale=producto.aumento;
     foto.style.transformOrigin=foto.style.objectPosition;
-    if(producto.marco)pintar(foto,producto.marco);
+    if(producto.marcos[0])pintar(foto,producto.marcos[0]);
     const original=producto.imagenes[0];
     const reducida=versionFoto(original,"mini");
     foto.onerror=()=>{
@@ -712,7 +712,7 @@ function actualizarImagen() {
 
     imagenGrande.style.transformOrigin=imagenGrande.style.objectPosition;
     imagenGrande.style.scale=fotoActual===0?producto.aumento:1;
-    if(fotoActual===0&&producto.marco)pintar(imagenGrande,producto.marco);
+    if(producto.marcos[fotoActual])pintar(imagenGrande,producto.marcos[fotoActual]);
     actualizarIndicadores();
     actualizarFlechas();
     const puntoActivo=indicadores.querySelector('.activo');
@@ -802,7 +802,7 @@ function crearIndicadores() {
                 punto.style.overflow='hidden';
             }
             punto.append(thumb);
-            if(indice===0&&producto.marco)pintar(thumb,producto.marco);
+            if(producto.marcos[indice]){punto.style.overflow='hidden';pintar(thumb,producto.marcos[indice])}
         }else punto.textContent=indice+1;
         fragmento.appendChild(punto);
     });
@@ -1045,7 +1045,7 @@ function prepararVecina(i){
  nueva.style.scale=i===0?productos[productoActual].aumento:1;
  nueva.style.transformOrigin=imagenGrande.style.objectPosition;
  nueva.style.objectPosition=imagenGrande.style.objectPosition;
- if(i===0&&productos[productoActual].marco)pintar(nueva,productos[productoActual].marco);
+ if(productos[productoActual].marcos[i])pintar(nueva,productos[productoActual].marcos[i]);
  const alta=obtenerFoto(url,'high');
 
  nueva.src=alta.naturalWidth?alta.src:versionFoto(url,'mini');

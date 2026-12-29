@@ -79,7 +79,7 @@ function dibujar(mover=true){
 }
 function estadoInicial(img){
  const w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h)||1;
- const f=fotos[0],k=Math.min(3,Math.max(1,Number(f.url.split('#maile-z=')[1]) / 100 || 1));
+ const f=fotos[seleccion],k=Math.min(3,Math.max(1,Number(f.url.split('#maile-z=')[1]) / 100 || 1));
  return {w:w/m,h:h/m,x:(.5-(f.px??50)/100)*(w/m*k-1),y:(.5-(f.py??50)/100)*(h/m*k-1),a:0,k};
 }
 el('foto').outerHTML='<div style="overflow:hidden;border-radius:18px;flex:none;width:110px;height:110px"><img id="foto" alt="Portada"></div>';
@@ -95,7 +95,7 @@ function abrirFoto(){
 el('ajustar').onclick=el('foto').onclick=abrirFoto;
 el('salirFoto').onclick=()=>ventana.close();
 ventana.onclose=()=>{cancelAnimationFrame(cuadro);cuadro=0;dedos.clear()};
-el('listo').onclick=()=>{modificado=true;enc={...v};pintar(el('foto'),enc);ventana.close()};
+el('listo').onclick=()=>{modificado=true;enc={...v};fotos[seleccion].enc=enc;pintar(gal.children[seleccion].querySelector("img"),enc);pintar(el('foto'),enc);ventana.close()};
 el('rest').onclick=()=>{registrarPaso();restaurar(original)};
 function cambiar(k,a,origen=v,px=0,py=0,dx=0,dy=0){
  k=Math.min(4,Math.max(k,Math.abs(Math.cos(a*rad))+Math.abs(Math.sin(a*rad))));
@@ -198,19 +198,54 @@ function elegirFotos(){picker.click()}
 bot.onclick=elegirFotos;
 // El evento cancel del selector de archivos también llega al diálogo padre.
 picker.addEventListener('cancel',e=>e.stopPropagation());
-function portada(i){
- if(fotos.length&&enc)fotos[0].enc=enc;
- if(i>0)fotos.unshift(fotos.splice(i,1)[0]);
+let seleccion=0;
+function mostrarFotos(i=0){
+ seleccion=i;
  gal.replaceChildren();acciones.replaceChildren();port.hidden=!fotos.length;bot.hidden=!!fotos.length;
- if(!fotos.length){enc=null;foto.onload=null;foto.removeAttribute('src');return}
- enc=fotos[0].enc;
- foto.onload=()=>{if(!enc)enc=estadoInicial(foto);pintar(foto,enc)};
- foto.src=sinMarco(fotos[0].url);
+ const actual=fotos[i];
+ enc=actual?.enc;
+ if(!actual){foto.onload=null;foto.removeAttribute('src');return}
+ port.querySelector('small').textContent=i===0?'PORTADA':'FOTO '+(i+1)+' DE '+fotos.length;
+ foto.onload=()=>{
+    if(fotos[seleccion]!==actual)return;
+    if(!enc)enc=estadoInicial(foto);
+    pintar(foto,enc);
+    estado.textContent='';
+ };
+ foto.src=sinMarco(actual.url);
  fotos.forEach((f,j)=>{
- const b=document.createElement('button');b.type='button';b.title='Usar como portada';const mini=new Image();mini.alt='Foto '+(j+1);mini.src=sinMarco(f.url);b.append(mini);b.onclick=()=>portada(j);gal.append(b)
+    const b=document.createElement('button');
+    b.type='button';
+    b.setAttribute('aria-pressed',String(j===i));
+    b.setAttribute('aria-label',j?'Seleccionar foto '+(j+1):'Seleccionar portada');
+    const mini=new Image();
+    mini.alt='';mini.src=sinMarco(f.url);
+    b.append(mini);
+    if(f.enc)pintar(mini,f.enc);
+    b.onclick=()=>{
+        const x=gal.scrollLeft;
+        mostrarFotos(j);
+        gal.scrollLeft=x;
+        gal.children[j].focus({preventScroll:true});
+    };
+    gal.append(b);
  });
- for(const [t,fn] of [['Agregar fotos',elegirFotos],['Quitar portada',()=>{const quitada=fotos.shift();if(quitada.file)URL.revokeObjectURL(quitada.url);enc=null;portada(0)}]]){
- const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;acciones.append(b)}
+ const accion=(texto,fn)=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=texto;b.onclick=fn;acciones.append(b);
+ };
+ accion('Agregar fotos',elegirFotos);
+ if(i>0)accion('Usar como portada',()=>{
+    fotos.unshift(fotos.splice(i,1)[0]);
+    mostrarFotos();gal.scrollLeft=0;
+ });
+ accion(i?'Quitar foto':'Quitar portada',async()=>{
+    if(!i&&fotos.length>1&&!await preguntar('¿Quitar la portada?', 'La siguiente foto pasará a ser la portada.', 'Quitar'))return;
+    if(fotos[i]!==actual)return;
+    fotos.splice(i,1);
+    if(actual.file)URL.revokeObjectURL(actual.url);
+    mostrarFotos();
+ });
 }
 form.onsubmit=e=>{
  e.preventDefault();const caja=form.querySelector('.opcion-empaque.seleccionada'),cats=[...form.querySelectorAll('.opcion-categoria.seleccionada')];
@@ -372,7 +407,7 @@ function abrir(producto={}){
         b.classList.toggle('seleccionada',b.matches('.opcion-empaque')?nombre===p.descripcion:convertirALista(p.etiquetas).includes(nombre));
     }
     fotos=convertirALista(p.imagenes).map((url,i)=>({url,enc:leerMarco(url),px:i?50:p.posicion_x,py:i?50:p.posicion_y}));
-    actualizar();contar();portada(0);inicial=firma();
+    actualizar();contar();mostrarFotos();inicial=firma();
     panel.showModal();panel.scrollTop=0;
 }
 el('nueva').onclick=()=>abrir();
@@ -448,11 +483,11 @@ picker.onchange=async()=>{
         }
         if(!panel.open)return;
         for(const file of nuevas)fotos.push({file,url:URL.createObjectURL(file)});
-        portada(0);estado.textContent='';
+        mostrarFotos();estado.textContent='';
     }catch{estado.textContent='Revisa las fotos. Usa JPG, PNG o WebP de hasta 20 MB y 50 megapíxeles.'}
     finally{bloquear(false)}
 };
-foto.onerror=()=>{estado.textContent='No se pudo cargar la portada. Elige otra foto.'};
+foto.onerror=()=>{estado.textContent='No se pudo cargar la foto. Elige otra foto.'};
 async function verificar(){
     const {data,error}=await supabaseClient.auth.getUser();
     if(error||!data.user||data.user.id!==usuario)throw Error('sesion');
@@ -474,13 +509,16 @@ async function guardarVela(){
     try{
         await verificar();
         const urls=[];
-        for(const f of fotos)urls.push(await subir(f));
+        for(const f of fotos){
+            const url=await subir(f);
+            urls.push(f.enc?conMarco(url,f.enc):url);
+        }
         if(!panel.open||!usuario)return;
-        urls[0]=conMarco(urls[0],enc);
+
         const datos={titulo:titulo.value.trim(),precio:Number(precio.value.replace(/\D/g,'')),
             descripcion:form.querySelector('.opcion-empaque.seleccionada').dataset.valor,
             etiquetas:cats.filter(b=>b.classList.contains('seleccionada')).map(b=>b.dataset.valor),
-            imagenes:urls, posicion_x:50,posicion_y:50};
+            imagenes:urls, posicion_x:fotos[0].px??50,posicion_y:fotos[0].py??50};
         const tabla=supabaseClient.from('productos');
         const consulta=p.id?tabla.update(datos).eq('id',p.id):tabla.insert({...datos,orden:0});
         const {error}=await consulta.select('id').single();

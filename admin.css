@@ -339,3 +339,10 @@ dialog header:before{content:'';position:absolute;width:36px;height:4px;top:4px;
 #confirmar form{display:flex;gap:8px}
 #confirmar button{flex:1;padding:4px}
 #confirmar #aceptar{color:white;background:#893f36}
+
+#editor #galeria button{position:relative;overflow:hidden;flex:0 0 54px;height:54px;box-sizing:border-box;border:1px solid #d6c5af}
+#editor #galeria button[aria-pressed=true]{border:3px solid #245548;padding:1px}
+#editor #galeria button:first-child:after{content:'★';position:absolute;top:0;right:0;color:#fff8e3;background:#245548;font-size:13px;line-height:18px;width:18px;border-radius:0 0 0 8px}
+#accionesFotos{flex-wrap:wrap}
+#accionesFotos button{flex:1 1 88px}
+#accionesFotos button:nth-child(2):not(:last-child){background:#e3eddf;color:#245548}

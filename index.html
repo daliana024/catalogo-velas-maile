@@ -15,15 +15,21 @@
 <script>
 const opcionesMaile={headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,Accept:'application/json'},cache:'no-store'};
 const urlMaile=SUPABASE_URL+'/rest/v1/productos?select='+encodeURIComponent('id,titulo,precio,descripcion,etiquetas,imagenes,orden,posicion_x,posicion_y,created_at')+'&order=orden.asc,created_at.desc';
-const primeraCarga=fetch(urlMaile,opcionesMaile).catch(()=>null);
+async function solicitarCatalogo(){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),9000);
+ try{return await fetch(urlMaile,{...opcionesMaile,signal:controller.signal})}
+ finally{clearTimeout(timer)}
+}
+const primeraCarga=solicitarCatalogo().catch(()=>null);
 </script>
 <script defer src="vista-rapida/archivos.js?v=10"></script>
 <script defer src="enlaces.js?v=11"></script>
-<script defer src="script.js?v=gestos-13"></script>
+<script defer src="script.js?v=movimiento-14"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos.css?v=botanico-1">
-<link rel='stylesheet' href='coleccion.css?v=gestos-13'></head>
+<link rel='stylesheet' href='coleccion.css?v=movimiento-14'></head>
 
 <body>
 
@@ -59,12 +65,20 @@ const primeraCarga=fetch(urlMaile,opcionesMaile).catch(()=>null);
 
     <main id="catalogo" class="catalogo">
         <div class="mensaje-catalogo">Cargando catálogo...</div>
-    </main>
+    </main><footer class="pedidos">
+<h2>Tu pedido a medida</h2>
+<p>Cuéntanos cuántas velas necesitas, para qué fecha y en qué ciudad.</p>
+<details><summary>Personalización y empaque</summary><p>Elige una vela y envíanos el nombre o la frase que quieres incluir. Te confirmamos las opciones de empaque para ese modelo.</p></details>
+<details><summary>Precio y cantidad</summary><p>Los precios del catálogo son por docena. Indícanos la cantidad y los detalles que quieres personalizar para cotizar tu pedido.</p></details>
+<details><summary>Tiempo de elaboración y envío</summary><p>Antes de confirmar tu pedido, consulta la disponibilidad para tu fecha y el costo de entrega en tu ciudad.</p></details>
+<a class="whatsapp" target="_blank" rel="noopener" href="https://wa.me/573008866132?text=Hola%2C%20quisiera%20cotizar%20un%20pedido%20de%20velas.">Cotizar por WhatsApp</a>
+</footer>
+<button id="subir" aria-label="Volver al inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M12 5v15"/></svg>Volver arriba</button>
 
 </div>
 
 
-<div id="modal" class="modal" role="dialog" aria-modal="true" aria-label="Detalle del producto">
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloProducto">
 
     <div class="modal-contenido">
 
@@ -80,18 +94,18 @@ const primeraCarga=fetch(urlMaile,opcionesMaile).catch(()=>null);
 
             <div id="carrusel" class="carrusel">
 
-                <img fetchpriority="high" id="imagenGrande" class="imagen-modal-producto" src="" alt="">
+                <button class="reintentar" type="button" hidden id="reintentarFoto">Volver a cargar foto</button><img fetchpriority="high" id="imagenGrande" class="imagen-modal-producto" src="" alt="">
 
-                <img class="logo-modal" src="imagenes/logo-maile.webp" alt="" aria-hidden="true" width="58" height="58" decoding="async">
+                <button id="ampliar" aria-label="Ampliar fotografía"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button><img class="logo-modal" src="imagenes/logo-maile.webp" alt="" aria-hidden="true" width="58" height="58" decoding="async">
 
             </div>
 
-            <button class="flecha flecha-izquierda" type="button" onclick="fotoAnterior()" aria-label="Foto anterior">‹</button>
-            <button class="flecha flecha-derecha" type="button" onclick="fotoSiguiente()" aria-label="Foto siguiente">›</button>
+
+
 
         </div>
 
-        <div id="indicadores" class="indicadores"></div>
+        <div class="navegar-fotos"><button class="flecha flecha-izquierda" type="button" onclick="fotoAnterior()" aria-label="Foto anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><div role="group" aria-label="Fotos disponibles" id="indicadores" class="indicadores"></div><button class="flecha flecha-derecha" type="button" onclick="fotoSiguiente()" aria-label="Foto siguiente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
 
         <div class="informacion">
 
@@ -104,9 +118,9 @@ const primeraCarga=fetch(urlMaile,opcionesMaile).catch(()=>null);
             </div>
 
             <div id="etiquetasProducto" class="etiquetas"></div><div class="bloque-empaque">
-                <span class="titulo-empaque"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" fill="none" aria-hidden="true"><rect x="2" y="8" width="20" height="4" rx="1"/><path d="M4 12v8q0 1 1 1h14q1 0 1-1v-8M12 8v13M12 8C11 1 5 1 5 5q0 3 7 3c1-7 7-7 7-3q0 3-7 3Z"/></svg> Empaque</span>
+                <span class="titulo-empaque"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" fill="none" aria-hidden="true"><rect x="2" y="8" width="20" height="4" rx="1"/><path d="M4 12v8q0 1 1 1h14q1 0 1-1v-8M12 8v13M12 8C11 1 5 1 5 5q0 3 7 3c1-7 7-7 7-3q0 3-7 3Z"/></svg> Empaque:</span>
                 <p id="empaqueProducto" class="empaque-producto"></p>
-            </div>
+            </div><p class="nota-taller">Velas artesanales hechas a mano.</p>
 
 
         </div>

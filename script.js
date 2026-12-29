@@ -229,7 +229,8 @@ function normalizarProducto(producto) {
         precio: Number(producto.precio) || 0,
         etiquetas: normalizarEtiquetas(producto.etiquetas),
         aumento: Math.min(300,Math.max(100,Number(fotos[0]?.match(/#maile-z=(\d+)$/)?.[1])||100))/100,
-        imagenes: fotos.map(url=>url.replace(/#maile-z=\d+$/,'')),
+        imagenes: fotos.map(sinMarco),
+        marco: leerMarco(fotos[0]),
         empaque: producto.descripcion || "Sin especificar",
         orden: Number(producto.orden) || 0,
         posicion_x: limitarPorcentaje(producto.posicion_x ?? 50),
@@ -469,6 +470,7 @@ function crearTarjetaProducto(producto, indice, posicionVisible) {
 
     foto.style.scale=producto.aumento;
     foto.style.transformOrigin=foto.style.objectPosition;
+    if(producto.marco)pintar(foto,producto.marco);
     const original=producto.imagenes[0];
     const reducida=versionFoto(original,"mini");
     foto.onerror=()=>{
@@ -704,11 +706,13 @@ function actualizarImagen() {
 
     imagenGrande.alt = `${producto.titulo} - Foto ${fotoActual + 1}`;
     imagenGrande.decoding = "async";
+    imagenGrande.removeAttribute("style");
     imagenGrande.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
     marcoFoto.style.transform = "translate3d(0,0,0)";
 
     imagenGrande.style.transformOrigin=imagenGrande.style.objectPosition;
     imagenGrande.style.scale=fotoActual===0?producto.aumento:1;
+    if(fotoActual===0&&producto.marco)pintar(imagenGrande,producto.marco);
     actualizarIndicadores();
     actualizarFlechas();
     const puntoActivo=indicadores.querySelector('.activo');
@@ -798,6 +802,7 @@ function crearIndicadores() {
                 punto.style.overflow='hidden';
             }
             punto.append(thumb);
+            if(indice===0&&producto.marco)pintar(thumb,producto.marco);
         }else punto.textContent=indice+1;
         fragmento.appendChild(punto);
     });
@@ -1040,6 +1045,7 @@ function prepararVecina(i){
  nueva.style.scale=i===0?productos[productoActual].aumento:1;
  nueva.style.transformOrigin=imagenGrande.style.objectPosition;
  nueva.style.objectPosition=imagenGrande.style.objectPosition;
+ if(i===0&&productos[productoActual].marco)pintar(nueva,productos[productoActual].marco);
  const alta=obtenerFoto(url,'high');
 
  nueva.src=alta.naturalWidth?alta.src:versionFoto(url,'mini');

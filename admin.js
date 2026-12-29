@@ -1,27 +1,205 @@
-const loginPanel = document.getElementById("loginPanel");
-const adminPanel = document.getElementById("adminPanel");
-const loginForm = document.getElementById("loginForm");
-const mensajeLogin = document.getElementById("mensajeLogin");
-const productoForm = document.getElementById("productoForm");
-const mensajeProducto = document.getElementById("mensajeProducto");
-const listaProductos = document.getElementById("listaProductos");
-const previewFotos = document.getElementById("previewFotos");
-const fotosInput = document.getElementById("fotos");
-const cancelarEdicion = document.getElementById("cancelarEdicion");
-const guardarProducto = document.getElementById("guardarProducto");
-const cerrarSesion = document.getElementById("cerrarSesion");
-const posicionXInput = document.getElementById("posicionX");
-const posicionYInput = document.getElementById("posicionY");
-const valorPosicionX = document.getElementById("valorPosicionX");
-const valorPosicionY = document.getElementById("valorPosicionY");
-const previewPrincipal = document.getElementById("previewPrincipal");
-const restablecerPosicion = document.getElementById("restablecerPosicion");
+'use strict';
+const el=id=>document.getElementById(id),panel=el('editor'),precio=el('precio'),titulo=el('titulo');
+const listaProductos=el('listaProductos'), aviso=el('aviso'), estado=el('estado'),ver=el('ver');
+const loginPanel=el('loginPanel'),adminPanel=el('adminPanel'),loginForm=el('loginForm'),mensajeLogin=el('mensajeLogin');
+const borrar=el('borrar'),guardar=el('guardarProducto');
+el('cajas').append(el('selectorEmpaque'));
+const fmt=n=>n.replace(/\D/g,'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+precio.oninput=e=>{
+ if(e.isComposing)return;
+ const d=precio.value.slice(precio.selectionStart).replace(/\D/g,'').length;
+ precio.value=fmt(precio.value);
+ let i=precio.value.length;
+ for(let n=0;n<d&&i;){if(/\d/.test(precio.value[--i]))n++}
+ precio.setSelectionRange(i,i);
+};
+precio.onbeforeinput=e=>{
+ const i=precio.selectionStart;
+ if(i!==precio.selectionEnd)return;
+ if(e.inputType==='deleteContentBackward'&&precio.value[i-1]==='.')precio.setSelectionRange(i-2,i);
+ if(e.inputType==='deleteContentForward'&&precio.value[i]==='.')precio.setSelectionRange(i,i+2);
+};
+precio.onpaste=e=>{
+ const v=e.clipboardData.getData('text').trim();
+ if(/,\d{1,2}$/.test(v)){e.preventDefault();precio.setRangeText(v.split(',')[0],precio.selectionStart,precio.selectionEnd,'end');precio.oninput(e)}
+};
+let c,p,enc;
+const marco=el('marco'),imagen=el('muestra'),ventana=el('recorte'),z=el('zoom'),g=el('giro');
+let v,inicio,fin,ultimoTap=0,base,cuarto;
+const dedos=new Map(),rad=Math.PI/180,lim=(a,b)=>Math.max(-b,Math.min(b,a));
+let historial=[],original,pendiente;
+const copia=()=>({...v,cuarto});
+function registrarPaso(u=copia()){
+ historial.push(u);if(historial.length>50)historial.shift();el('atras').disabled=false
+}
+function restaurar(u){cuarto=u.cuarto;v={...u};dibujar()}
+el('atras').onclick=()=>{if(historial.length)restaurar(historial.pop());el('atras').disabled=!historial.length};
 
-let imagenesActuales = [];
-let categoriasSeleccionadas = [];
-let empaqueSeleccionado = "";
-let urlTemporalPrincipal = null;
+for(const id of ['zoom','giro','horizontal','vertical']){
+ const slider=el(id);
+ let tactil=false;
+ slider.addEventListener('pointerdown',()=>{pendiente=copia();tactil=true});
+ for(const tipo of ['pointerup','pointercancel','blur','keydown'])slider.addEventListener(tipo,()=>tactil=false);
+ slider.addEventListener('input',()=>{
+   if(!tactil)return;
+   const centro=id==='zoom'?100:0;
+   const margen=id==='zoom'?5:id==='giro'?1.5:2;
+   if(Math.abs(Number(slider.value)-centro)<=margen)slider.value=centro;
+ },true);
+ slider.addEventListener('input',()=>{if(pendiente!==false){registrarPaso(pendiente||copia());pendiente=false}},true);
+ slider.addEventListener('change',()=>{pendiente=null;dibujar()});
+ slider.onblur=()=>pendiente=null;
+}
+function moverEje(eje,valor){
+ const a=v.a*rad,c=Math.cos(a),s=Math.sin(a),l=Math.abs(c)+Math.abs(s);
+ v[eje]=valor/100;
+ const k=Math.max((l+2*Math.abs(c*v.x+s*v.y))/v.w,(l+2*Math.abs(-s*v.x+c*v.y))/v.h);
+ v.k=Math.min(4,Math.max(v.k,k));dibujar()
+}
+el('horizontal').oninput=e=>moverEje('x',+e.target.value);
+el('vertical').oninput=e=>moverEje('y',+e.target.value);
+function dibujar(mover=true){
 
+ const co=Math.cos(v.a*rad),si=Math.sin(v.a*rad),lado=Math.abs(co)+Math.abs(si);
+ v.k=Math.max(lado,Math.min(4,v.k));
+ const x=lim(co*v.x+si*v.y,Math.max(0,(v.w*v.k-lado)/2)),y=lim(-si*v.x+co*v.y,Math.max(0,(v.h*v.k-lado)/2));
+ v.x=x*co-y*si;v.y=x*si+y*co;
+ pintar(imagen,v);
+ for(const [id,out,t] of [['horizontal','hx',v.x],['vertical','vy',v.y]]){
+ const n=Number((100*t).toFixed(1));el(id).min=Math.min(-50,n);el(id).max=Math.max(50,n);el(id).value=n;
+ el(out).textContent=(n>0?'+':'')+n.toLocaleString('es-CO')+'%';
+ }
+ z.value=Math.round(v.k*100);g.value=v.a-cuarto;
+ el('nivel').textContent=Number(v.k.toFixed(2)).toLocaleString('es-CO')+'×';
+ el('grados').textContent=Number((v.a-cuarto).toFixed(1))+'°';
+ if(pendiente!==false&&historial.length&&['x','y','k','a','cuarto'].every(k=>Math.abs(Number(historial.at(-1)[k])-Number(copia()[k]))<1e-8))historial.pop();
+ el('atras').disabled=!historial.length;
+ clearTimeout(fin);marco.classList.toggle('mov',mover);
+ if(mover)fin=setTimeout(()=>marco.classList.remove('mov'),700);
+}
+function estadoInicial(img){
+ const w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h)||1;
+ const f=fotos[0],k=Math.min(3,Math.max(1,Number(f.url.split('#maile-z=')[1]) / 100 || 1));
+ return {w:w/m,h:h/m,x:(.5-(f.px??50)/100)*(w/m*k-1),y:(.5-(f.py??50)/100)*(h/m*k-1),a:0,k};
+}
+el('foto').outerHTML='<div style="overflow:hidden;border-radius:18px;flex:none;width:110px;height:110px"><img id="foto" alt="Portada"></div>';
+function abrirFoto(){
+ if(!el('foto').naturalWidth||!el('foto').complete)return;
+ v=enc?.w?{...enc}:estadoInicial(el('foto'));
+ cuarto=Math.round(v.a/90)*90;
+ imagen.src=el('foto').src;
+ original=copia();historial=[];pendiente=null;el('atras').disabled=true;
+
+ ultimoTap=0;ventana.showModal();ventana.scrollTop=0;dibujar(false)
+}
+el('ajustar').onclick=el('foto').onclick=abrirFoto;
+el('salirFoto').onclick=()=>ventana.close();
+ventana.onclose=()=>dedos.clear();
+el('listo').onclick=()=>{modificado=true;enc={...v};pintar(el('foto'),enc);ventana.close()};
+el('rest').onclick=()=>{registrarPaso();restaurar(original)};
+function cambiar(k,a,origen=v,px=0,py=0,dx=0,dy=0){
+ k=Math.min(4,Math.max(k,Math.abs(Math.cos(a*rad))+Math.abs(Math.sin(a*rad))));
+ const r=(a-origen.a)*rad,co=Math.cos(r),si=Math.sin(r),x=origen.x-px,y=origen.y-py;
+ Object.assign(v,{k,a,x:px+dx+(x*co-y*si)*k/origen.k,y:py+dy+(x*si+y*co)*k/origen.k});
+ dibujar()
+}
+for(const [id,d] of [['izq',-90],['der',90]])el(id).onclick=()=>{registrarPaso();cuarto+=d;cambiar(v.k,v.a+d)};
+z.oninput=()=>cambiar(z.value/100,v.a);
+g.oninput=()=>cambiar(v.k,cuarto+Number(g.value));
+
+
+function medir(){
+ const [a,b=a]=dedos.values(),r=marco.getBoundingClientRect();
+ return {x:((a.x+b.x)/2-r.left)/r.width-.5,y:((a.y+b.y)/2-r.top)/r.width-.5,d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x)/rad}
+}
+let movido,previo,tocado;
+marco.onpointerdown=e=>{
+ if(dedos.size>=2||e.button!==0)return;
+ if(!dedos.size){previo=copia();tocado={t:performance.now(),x:e.clientX,y:e.clientY}}
+ try{marco.setPointerCapture(e.pointerId)}catch{}
+ dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ movido=dedos.size>1;inicio=medir();base={...v}
+};
+marco.onpointermove=e=>{
+ if(!dedos.has(e.pointerId))return;
+ dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const b=medir(),dx=b.x-inicio.x,dy=b.y-inicio.y;
+ if(!movido&&Math.hypot(dx,dy)<.008)return;
+ movido=true;
+ const a=base.a+((b.a-inicio.a+540)%360-180);
+ cuarto=Math.round(a/90)*90;
+ const ajuste=dedos.size===1?Math.min(1.22,1+2*Math.max(Math.abs(dx),Math.abs(dy))):1;
+ cambiar(Math.max(ajuste,base.k*b.d/inicio.d),a,base,inicio.x,inicio.y,dx,dy);
+};
+marco.onpointerup=marco.onpointercancel=marco.onlostpointercapture=e=>{
+ if(!dedos.delete(e.pointerId))return;
+ if(dedos.size){base={...v};inicio=medir();movido=true;return}
+ if(movido&&previo&&['x','y','k','a'].some(k=>Math.abs(v[k]-previo[k])>1e-8))registrarPaso(previo);
+ const ahora=performance.now();
+ if(!movido&&e.type==='pointerup'&&ahora-tocado.t<300){
+ if(ultimoTap&&ahora-ultimoTap.t<320&&Math.hypot(tocado.x-ultimoTap.x,tocado.y-ultimoTap.y)<30){registrarPaso();v.x=v.y=0;dibujar();ultimoTap=0}else ultimoTap=tocado;
+ }else ultimoTap=0;
+};
+titulo.oninput=()=>el('nom').textContent=titulo.value;
+const opciones=[...panel.querySelectorAll('[data-valor]')];
+function actualizar(){
+ for(const b of opciones)b.setAttribute('aria-pressed',b.classList.contains('seleccionada'));
+ el('cuenta').textContent=panel.querySelectorAll('.opcion-categoria.seleccionada').length+' seleccionadas';
+}
+for(const b of opciones)b.onclick=()=>{
+ if(b.matches('.opcion-empaque'))panel.querySelectorAll('.opcion-empaque').forEach(x=>x.classList.toggle('seleccionada',x===b));
+ else b.classList.toggle('seleccionada');
+ actualizar()
+};
+const form=el('productoForm'),foto=el('foto'),port=form.querySelector('.port');
+port.insertAdjacentHTML('beforebegin','<button type="button" id="elegir"><svg width="38" height="38" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="8" width="26" height="20" rx="5"/><circle cx="16" cy="18" r="5"/><path d="M10 8l2-4h8l2 4"/></svg><span>Agregar fotos<small>La primera será la portada</small></span></button><input hidden type="file" multiple id="archivos" accept="image/jpeg,image/png,image/webp">');
+port.insertAdjacentHTML('afterend','<div id="galeria"></div>');
+const picker=el('archivos'),gal=el('galeria'),bot=el('elegir');
+let fotos=[];
+bot.onclick=()=>picker.click();
+function portada(i){
+ if(fotos.length&&enc)fotos[0].enc=enc;
+ if(i>0)fotos.unshift(fotos.splice(i,1)[0]);
+ gal.replaceChildren();port.hidden=!fotos.length;bot.hidden=!!fotos.length;
+ if(!fotos.length){enc=null;foto.onload=null;foto.removeAttribute('src');return}
+ enc=fotos[0].enc;
+ foto.onload=()=>{if(!enc)enc=estadoInicial(foto);pintar(foto,enc)};
+ foto.src=sinMarco(fotos[0].url);
+ fotos.forEach((f,j)=>{
+ const b=document.createElement('button');b.type='button';b.title='Usar como portada';const mini=new Image();mini.alt='Foto '+(j+1);mini.src=sinMarco(f.url);b.append(mini);b.onclick=()=>portada(j);gal.append(b)
+ });
+ for(const [t,fn] of [['Agregar',()=>picker.click()],['Quitar portada',()=>{const quitada=fotos.shift();if(quitada.file)URL.revokeObjectURL(quitada.url);enc=null;portada(0)}]]){
+ const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;gal.append(b)}
+}
+form.onsubmit=e=>{
+ e.preventDefault();const caja=form.querySelector('.opcion-empaque.seleccionada'),cats=[...form.querySelectorAll('.opcion-categoria.seleccionada')];
+ if(!enc||!foto.naturalWidth||!titulo.value.trim()||!precio.value.trim()||!caja||!cats.length){alert('Agrega una foto, el nombre, el empaque y al menos una categoría.');return}
+ el('verNombre').textContent=titulo.value;el('verPrecio').textContent='$'+precio.value+' por docena';el('verInfo').textContent=caja.dataset.valor+' · '+cats.map(b=>b.dataset.valor).join(', ');
+ el('verImagen').src=foto.src;pintar(el('verImagen'),enc);el('estadoGuardar').textContent='';ver.showModal()
+};
+const iconos=['M3 9l9-5 9 5-9 5zM3 9v9l9 5 9-5V9M12 14v9M7 7l9 5v4','M4 6h13v15H4zM4 6l4-4h13v15l-4 4M17 6l4-4M8 17V4M8 17h13','M8 7L6 3l6 1 6-1-2 4q7 8 4 13-8 4-16 0Q1 15 8 7ZM7 8h10m-5 0-3 5m3-5 4 4','M3 19h18v2H3zM5 19V11a7 7 0 0 1 14 0v8M12 4V2M8 13v-2q0-2 2-3','M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C0 9 7-4 12 9c12 0 5-13 0 0'];
+function icono(path,size){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'}
+document.querySelectorAll('.opcion-empaque').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',icono(iconos[i],28)));
+const dibujos=[
+'M3 11h18a9 7 0 0 1-18 0ZM3 11V3a8 8 0 0 1 8 8M21 11l1-4h1M6 20a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M15 20a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+'M5 9C0 6 5 1 9 5Q12 4 15 5C19 1 24 6 19 9C24 25 0 25 5 9ZM9 11v1m6-1v1m-5 4q2-4 4 0l-2 1z',
+'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM9 15q0 2 2 3',
+'M6 10h12q0 7-6 7t-6-7ZM12 17v4m-4 0h8M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+'M3 14l6-1-4-8 8 5q3-6 7-3l2 2-3 1q-1 8-10 8l-6 2 3-4z',
+'M10 3h4v5h5v4h-5v9h-4v-9H5V8h5z',
+'M2 14a6 6 0 1 0 12 0 6 6 0 1 0-12 0M10 14a6 6 0 1 0 12 0 6 6 0 1 0-12 0M8 7 6 4l2-2 2 2z',
+'M3 7l5 5 4-8 4 8 5-5-2 11H5zM5 15h14',
+'M3 21h18M5 21V11h14v10M5 15q2 3 4 0 3 3 6 0 2 3 4 0M8 11V8m4 3V8m4 3V8M8 5V4m4 1V3m4 2V4',
+'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8',
+'M3 7h18v13H3zM8 7V4h8v3M3 11q9 5 18 0M12 13v3',
+'M7 11h10v10H7zM12 8c-5 0-2-4 0-6 1 3 5 6 0 6ZM4 21h16',
+'M4 20l1-5L17 3l4 4L9 19zM14 6l4 4M6 3v6M3 6h6M17 15v6m-3-3h6'
+];
+const cats=[...document.querySelectorAll('.opcion-categoria')];
+cats.forEach((b,i)=>b.insertAdjacentHTML('afterbegin',icono(dibujos[i],26)));
+function contar(){const n=cats.filter(b=>b.classList.contains('seleccionada')).length;el('cuenta').textContent=n===1?'1 seleccionada':n+' seleccionadas'}
+el('selectorCategorias').addEventListener('click',contar);
+el('cuenta').setAttribute('aria-live','polite');
 const CATEGORIAS_VALIDAS = new Set([
     "Baby Shower",
     "Infantiles",
@@ -38,174 +216,6 @@ const CATEGORIAS_VALIDAS = new Set([
     "Personalizadas"
 ]);
 
-document.addEventListener("DOMContentLoaded", comprobarSesion);
-
-document.querySelectorAll(".opcion-categoria").forEach((boton) => {
-    boton.addEventListener("click", () => {
-        const valor = boton.dataset.valor;
-        if (categoriasSeleccionadas.includes(valor)) {
-            categoriasSeleccionadas = categoriasSeleccionadas.filter((categoria) => categoria !== valor);
-            boton.classList.remove("seleccionada");
-        } else {
-            categoriasSeleccionadas.push(valor);
-            boton.classList.add("seleccionada");
-        }
-    });
-});
-
-document.querySelectorAll(".opcion-empaque").forEach((boton) => {
-    boton.addEventListener("click", () => {
-        document.querySelectorAll(".opcion-empaque").forEach((otro) => otro.classList.remove("seleccionada"));
-        boton.classList.add("seleccionada");
-        empaqueSeleccionado = boton.dataset.valor;
-    });
-});
-
-async function comprobarSesion() {
-    try {
-        const { data, error } = await supabaseClient.auth.getSession();
-        if (error) throw error;
-        if (data?.session) mostrarAdmin();
-        else mostrarLogin();
-    } catch (error) {
-        console.error("Error comprobando sesión:", error);
-        mostrarLogin();
-    }
-}
-
-loginForm.addEventListener("submit", async (evento) => {
-    evento.preventDefault();
-    const email = document.getElementById("correo").value.trim();
-    const password = document.getElementById("contrasena").value;
-    mensajeLogin.textContent = "Ingresando...";
-
-    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) {
-        console.error("Error de inicio de sesión:", error);
-        mensajeLogin.textContent = "Correo o contraseña incorrectos.";
-        return;
-    }
-
-    mensajeLogin.textContent = "";
-    loginForm.reset();
-    mostrarAdmin();
-});
-
-cerrarSesion.addEventListener("click", async () => {
-    await supabaseClient.auth.signOut();
-    mostrarLogin();
-});
-
-function mostrarAdmin() {
-    loginPanel.classList.add("oculto");
-    adminPanel.classList.remove("oculto");
-    cargarProductos();
-}
-
-function mostrarLogin() {
-    listado=[];
-    listaProductos.replaceChildren();
-    buscar.value=aviso.textContent="";
-    adminPanel.classList.add("oculto");
-    loginPanel.classList.remove("oculto");
-}
-
-fotosInput.addEventListener("change", () => {
-    mostrarPreviewCompleto();
-    actualizarImagenPrincipal();
-});
-
-function mostrarPreviewCompleto() {
-    previewFotos.innerHTML = "";
-    imagenesActuales.forEach((url, indice) => agregarPreviewExistente(url, indice));
-    Array.from(fotosInput.files).forEach((archivo, indice) => agregarPreviewNueva(archivo, indice));
-}
-
-function agregarPreviewExistente(url, indice) {
-    const contenedor = document.createElement("div");
-    contenedor.className = "preview-foto";
-
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = "Foto del producto";
-
-    const eliminar = document.createElement("button");
-    eliminar.type = "button";
-    eliminar.className = "eliminar-foto";
-    eliminar.textContent = "×";
-    eliminar.setAttribute("aria-label", "Eliminar foto");
-    eliminar.addEventListener("click", () => {
-        imagenesActuales.splice(indice, 1);
-        if(indice===0)restablecerPosicion.click();
-        mostrarPreviewCompleto();
-        actualizarImagenPrincipal();
-    });
-
-    contenedor.append(img, eliminar);
-    previewFotos.appendChild(contenedor);
-}
-
-function agregarPreviewNueva(archivo, indice) {
-    const contenedor = document.createElement("div");
-    contenedor.className = "preview-foto";
-
-    const url = URL.createObjectURL(archivo);
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = "Nueva foto";
-    img.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
-
-    const eliminar = document.createElement("button");
-    eliminar.type = "button";
-    eliminar.className = "eliminar-foto";
-    eliminar.textContent = "×";
-    eliminar.setAttribute("aria-label", "Eliminar foto");
-    eliminar.addEventListener("click", () => eliminarFotoNueva(indice));
-
-    contenedor.append(img, eliminar);
-    previewFotos.appendChild(contenedor);
-}
-
-function eliminarFotoNueva(indice) {
-    const archivos = Array.from(fotosInput.files);
-    archivos.splice(indice, 1);
-
-    const transferencia = new DataTransfer();
-    archivos.forEach((archivo) => transferencia.items.add(archivo));
-    fotosInput.files = transferencia.files;
-
-    mostrarPreviewCompleto();
-    actualizarImagenPrincipal();
-}
-
-function actualizarImagenPrincipal() {
-    if (urlTemporalPrincipal) {
-        URL.revokeObjectURL(urlTemporalPrincipal);
-        urlTemporalPrincipal = null;
-    }
-
-    const nuevasFotos = Array.from(fotosInput.files);
-
-    if (imagenesActuales.length) {
-        previewPrincipal.src = imagenesActuales[0];
-        previewPrincipal.style.display = "block";
-    } else if (nuevasFotos.length) {
-        urlTemporalPrincipal = URL.createObjectURL(nuevasFotos[0]);
-        previewPrincipal.src = urlTemporalPrincipal;
-        previewPrincipal.style.display = "block";
-    } else {
-        previewPrincipal.removeAttribute("src");
-        previewPrincipal.style.display = "none";
-    }
-
-    actualizarPosicionPreview();
-}
-
-posicionXInput.addEventListener("input", actualizarPosicionPreview);
-posicionYInput.addEventListener("input", actualizarPosicionPreview);
-
-const editor=document.querySelector('#editor'), aumento=document.querySelector('#aumento');
-const borrar=document.querySelector('#borrar'), aviso=document.querySelector('#aviso');
 const buscar=document.querySelector('#buscar'), filtros=document.querySelector('#filtros');
 let categoria='Todos', listado=[];
 const normalizar=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -222,330 +232,6 @@ for(const nombre of ['Todos',...CATEGORIAS_VALIDAS]){
     filtros.append(btn);
 }
 buscar.oninput=mostrarLista;
-function abrirEditor(producto){
-    limpiarFormulario();
-    aviso.textContent=mensajeProducto.textContent='';
-    document.querySelector('#nombreEditor').textContent=producto?'Editar vela':'Nueva vela';
-    borrar.hidden=!producto;
-    if(producto) editarProducto(producto);
-    editor.showModal();
-    editor.scrollTop=0;
-}
-document.querySelector('#nueva').onclick=()=>abrirEditor();
-document.querySelector('#cerrarEditor').onclick=()=>editor.close();
-editor.onclose=()=>{if(!editor.open)limpiarFormulario()};
-editor.oncancel=e=>{if(guardarProducto.disabled)e.preventDefault()};
-
-// El fragmento guarda el encuadre sin modificar el archivo ni la URL enviada al servidor.
-const zoomFoto=url=>Math.min(300,Math.max(100,Number(url?.match(/#maile-z=(\d+)$/)?.[1])||100));
-aumento.oninput=actualizarPosicionPreview;
-previewPrincipal.draggable=false;
-let arrastre;
-previewPrincipal.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0||!previewPrincipal.naturalWidth)return;
-    const lado=previewPrincipal.parentElement.clientWidth;
-    const w=previewPrincipal.naturalWidth,h=previewPrincipal.naturalHeight;
-    const k=lado/Math.min(w,h)*aumento.value/100;
-    arrastre={x:e.clientX,y:e.clientY,u:+posicionXInput.value,v:+posicionYInput.value,dx:w*k-lado,dy:h*k-lado};
-    previewPrincipal.setPointerCapture(e.pointerId);
-};
-previewPrincipal.onpointermove=e=>{
-    if(!arrastre||!previewPrincipal.hasPointerCapture(e.pointerId))return;
-    const a=arrastre;
-    if(a.dx>0.1)posicionXInput.value=a.u-(e.clientX-a.x)*100/a.dx;
-    if(a.dy>0.1)posicionYInput.value=a.v-(e.clientY-a.y)*100/a.dy;
-    actualizarPosicionPreview();
-};
-previewPrincipal.onlostpointercapture=()=>arrastre=null;
-function actualizarPosicionPreview() {
-    document.querySelector('#nivel').textContent=aumento.value/100+'×';
-    previewPrincipal.style.transform='scale('+aumento.value/100+')';
-    previewPrincipal.style.transformOrigin=posicionXInput.value+'% '+posicionYInput.value+'%';
-    const x = limitarPorcentaje(posicionXInput.value);
-    const y = limitarPorcentaje(posicionYInput.value);
-    valorPosicionX.textContent = `${x}%`;
-    valorPosicionY.textContent = `${y}%`;
-    previewPrincipal.style.objectPosition = `${x}% ${y}%`;
-}
-
-restablecerPosicion.addEventListener("click", () => {
-    aumento.value=100;
-    posicionXInput.value = 50;
-    posicionYInput.value = 50;
-    actualizarPosicionPreview();
-});
-
-productoForm.addEventListener("submit", async (evento) => {
-    evento.preventDefault();
-    if(guardarProducto.disabled)return;
-    const controles=[...productoForm.querySelectorAll("button,input:not([type=file]):not([type=hidden])"),document.querySelector("#cerrarEditor"),fotosInput];
-    controles.forEach(b=>b.disabled=true);
-    try{
-    mensajeProducto.textContent = "Guardando producto...";
-
-    if (!categoriasSeleccionadas.length) {
-        mensajeProducto.textContent = "Selecciona al menos una categoría.";
-        return;
-    }
-
-    if (!empaqueSeleccionado) {
-        mensajeProducto.textContent = "Selecciona un empaque.";
-        return;
-    }
-
-    const productoId = document.getElementById("productoId").value;
-    const titulo = document.getElementById("titulo").value.trim();
-    const precio = Number(document.getElementById("precio").value);
-    const orden = Number(document.getElementById("orden").value) || 0;
-    const posicion_x = limitarPorcentaje(posicionXInput.value);
-    const posicion_y = limitarPorcentaje(posicionYInput.value);
-
-    if (!titulo) {
-        mensajeProducto.textContent = "Escribe el título del producto.";
-        return;
-    }
-
-    if (!Number.isFinite(precio) || precio < 0) {
-        mensajeProducto.textContent = "Escribe un precio válido.";
-        return;
-    }
-
-    let urlsImagenes = [...imagenesActuales];
-    const nuevasFotos = Array.from(fotosInput.files);
-
-    if (nuevasFotos.length) {
-        const urlsNuevas = await subirFotos(nuevasFotos);
-        if (!urlsNuevas) return;
-        urlsImagenes = [...urlsImagenes, ...urlsNuevas];
-    }
-
-    if (!urlsImagenes.length) {
-        mensajeProducto.textContent = "Debes agregar al menos una fotografía.";
-        return;
-    }
-
-    categoriasSeleccionadas = categoriasSeleccionadas.filter((categoria) => CATEGORIAS_VALIDAS.has(categoria));
-
-    urlsImagenes[0]=urlsImagenes[0].replace(/#maile-z=\d+$/,'')+(+aumento.value>100?'#maile-z='+aumento.value:'');
-    const datos = {
-        titulo,
-        precio,
-        descripcion: empaqueSeleccionado,
-        etiquetas: categoriasSeleccionadas,
-        imagenes: urlsImagenes,
-        orden,
-        posicion_x,
-        posicion_y
-    };
-
-    const resultado = productoId
-        ? await supabaseClient.from("productos").update(datos).eq("id", productoId)
-        : await supabaseClient.from("productos").insert([datos]);
-
-    if (resultado.error) {
-        console.error("ERROR SUPABASE:", resultado.error);
-        mensajeProducto.textContent = "No se pudo guardar: " + (resultado.error.message || "Error desconocido");
-        return;
-    }
-
-    editor.close();
-    aviso.textContent = productoId ? "Producto actualizado correctamente." : "Producto publicado correctamente.";
-    limpiarFormulario();
-    await cargarProductos();
-    }catch(error){mensajeProducto.textContent="No se pudo guardar. Revisa la conexión e inténtalo de nuevo.";}finally{controles.forEach(b=>b.disabled=false)}
-});
-
-async function optimizarImagen(archivo) {
-    if (!archivo.type.startsWith("image/")) return archivo;
-
-    const bitmap = await createImageBitmap(archivo);
-    const maximo = 1200;
-    const escala = Math.min(1, maximo / Math.max(bitmap.width, bitmap.height));
-    const ancho = Math.max(1, Math.round(bitmap.width * escala));
-    const alto = Math.max(1, Math.round(bitmap.height * escala));
-
-    const canvas = document.createElement("canvas");
-    canvas.width = ancho;
-    canvas.height = alto;
-
-    const ctx = canvas.getContext("2d", { alpha: false });
-    ctx.drawImage(bitmap, 0, 0, ancho, alto);
-    bitmap.close?.();
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.78));
-    if (!blob) return archivo;
-
-    return new File([blob], "producto.webp", { type: "image/webp" });
-}
-
-async function subirFotos(archivos) {
-    const urls = [];
-
-    for (let i = 0; i < archivos.length; i++) {
-        const archivoOriginal = archivos[i];
-        mensajeProducto.textContent = `Optimizando y subiendo foto ${i + 1} de ${archivos.length}...`;
-
-        let archivo = archivoOriginal;
-        try { archivo = await optimizarImagen(archivoOriginal); } catch (error) { console.warn("No se pudo optimizar la imagen, se subirá original:", error); }
-
-        const nombre = `${Date.now()}-${crypto.randomUUID()}.webp`;
-        const ruta = `catalogo/${nombre}`;
-
-        const { error } = await supabaseClient.storage
-            .from("productos")
-            .upload(ruta, archivo, { cacheControl: "31536000", contentType: archivo.type || "image/webp", upsert: false });
-
-        if (error) {
-            console.error("ERROR STORAGE:", error);
-            mensajeProducto.textContent = "Error subiendo imagen: " + (error.message || "Storage rechazó el archivo.");
-            return null;
-        }
-
-        const { data } = supabaseClient.storage.from("productos").getPublicUrl(ruta);
-        if (data?.publicUrl) urls.push(data.publicUrl);
-    }
-
-    return urls;
-}
-
-async function cargarProductos() {
-    listaProductos.innerHTML = "<p>Cargando productos...</p>";
-
-    const { data, error } = await supabaseClient
-        .from("productos")
-        .select("*")
-        .order("orden", { ascending: true })
-        .order("created_at", { ascending: false });
-
-    if (error) {
-        console.error("Error cargando productos:", error);
-        listaProductos.innerHTML = "<p>No se pudieron cargar los productos.</p>";
-        return;
-    }
-
-    listaProductos.innerHTML = "";
-
-    listado=data||[];
-    if (!data?.length) {
-        document.querySelector("#cantidad").textContent="0 productos";
-        listaProductos.innerHTML = "<p>No hay productos publicados todavía.</p>";
-        return;
-    }
-
-    listado=data;
-    mostrarLista();
-}
-function mostrarLista(){
-    const term=normalizar(buscar.value.trim());
-    const resultados=listado.filter(p=>normalizar(p.titulo).includes(term)&&(categoria==='Todos'||convertirALista(p.etiquetas).includes(categoria)));
-    document.querySelector('#cantidad').textContent=resultados.length+' producto'+(resultados.length===1?'':'s');
-    listaProductos.textContent=resultados.length?'':'No hay coincidencias.';
-    resultados.forEach((producto) => {
-        const imagenes = convertirALista(producto.imagenes);
-        const x = limitarPorcentaje(producto.posicion_x ?? 50);
-        const y = limitarPorcentaje(producto.posicion_y ?? 50);
-        const empaque = producto.descripcion || producto.empaque || "Sin empaque";
-
-        const item = document.createElement("article");
-        item.className = "producto-admin";
-        item.innerHTML = `
-            <div class="producto-miniatura">
-                <img loading="lazy" decoding="async" src="${escaparAtributo(imagenes[0] || "")}" alt="" style="transform:scale(${zoomFoto(imagenes[0])/100});transform-origin:${x}% ${y}%;object-position:${x}% ${y}%;">
-                <img class="producto-logo-mini" src="imagenes/logo-maile.webp" alt="">
-            </div>
-            <div>
-                <h3></h3>
-                <p class="precio"></p>
-                <p class="empaque-mini"></p>
-                <div class="acciones-producto">
-                    <button type="button" class="editar">Editar</button>
-                </div>
-            </div>`;
-
-        item.querySelector("h3").textContent = producto.titulo || "Vela Maile";
-        item.querySelector(".precio").textContent = formatearPrecio(producto.precio);
-        item.querySelector(".empaque-mini").textContent = empaque;
-        item.querySelector(".editar").addEventListener("click", () => abrirEditor(producto));
-        listaProductos.appendChild(item);
-    });
-}
-
-function editarProducto(producto) {
-    document.getElementById("productoId").value = producto.id;
-    document.getElementById("titulo").value = producto.titulo || "";
-    document.getElementById("precio").value = producto.precio || "";
-    document.getElementById("orden").value = producto.orden || 0;
-
-    categoriasSeleccionadas = convertirALista(producto.etiquetas).filter((categoria) => CATEGORIAS_VALIDAS.has(categoria));
-    document.querySelectorAll(".opcion-categoria").forEach((boton) => {
-        boton.classList.toggle("seleccionada", categoriasSeleccionadas.includes(boton.dataset.valor));
-    });
-
-    empaqueSeleccionado = producto.descripcion || producto.empaque || "";
-    document.querySelectorAll(".opcion-empaque").forEach((boton) => {
-        boton.classList.toggle("seleccionada", boton.dataset.valor === empaqueSeleccionado);
-    });
-
-    imagenesActuales = convertirALista(producto.imagenes);
-    aumento.value=zoomFoto(imagenesActuales[0]);
-    posicionXInput.value = limitarPorcentaje(producto.posicion_x ?? 50);
-    posicionYInput.value = limitarPorcentaje(producto.posicion_y ?? 50);
-    fotosInput.value = "";
-
-    mostrarPreviewCompleto();
-    actualizarImagenPrincipal();
-    guardarProducto.textContent = "Guardar cambios";
-    cancelarEdicion.classList.remove("oculto");
-    mensajeProducto.textContent = "";
-    borrar.onclick=()=>eliminarProducto(producto);
-}
-
-async function eliminarProducto(producto) {
-    if (!confirm(`¿Seguro que quieres eliminar "${producto.titulo}"?`)) return;
-
-    const { error } = await supabaseClient.from("productos").delete().eq("id", producto.id);
-    if (error) {
-        console.error("Error eliminando producto:", error);
-        alert("No se pudo eliminar el producto.");
-        return;
-    }
-
-    editor.close();
-    await cargarProductos();
-}
-
-cancelarEdicion.addEventListener("click", () => {
-    editor.close();
-    limpiarFormulario();
-    mensajeProducto.textContent = "";
-});
-
-function limpiarFormulario() {
-    productoForm.reset();
-    document.getElementById("productoId").value = "";
-    document.getElementById("orden").value = 0;
-    categoriasSeleccionadas = [];
-    empaqueSeleccionado = "";
-    imagenesActuales = [];
-    fotosInput.value = "";
-    posicionXInput.value = 50;
-    posicionYInput.value = 50;
-
-    document.querySelectorAll(".opcion-categoria, .opcion-empaque").forEach((boton) => boton.classList.remove("seleccionada"));
-    previewFotos.innerHTML = "";
-
-    if (urlTemporalPrincipal) {
-        URL.revokeObjectURL(urlTemporalPrincipal);
-        urlTemporalPrincipal = null;
-    }
-
-    previewPrincipal.removeAttribute("src");
-    previewPrincipal.style.display = "none";
-    actualizarPosicionPreview();
-    guardarProducto.textContent = "Publicar producto";
-    cancelarEdicion.classList.add("oculto");
-}
-
 function convertirALista(valor) {
     if (Array.isArray(valor)) return valor;
     if (!valor) return [];
@@ -560,24 +246,243 @@ function convertirALista(valor) {
     return [];
 }
 
-function limitarPorcentaje(valor) {
-    const numero = Number(valor);
-    if (!Number.isFinite(numero)) return 50;
-    return Math.max(0, Math.min(100, numero));
+async function optimizarImagen(archivo) {
+    if (!archivo.type.startsWith("image/")) throw Error("Tipo de archivo inválido");
+
+    const bitmap = await createImageBitmap(archivo);
+    if(bitmap.width*bitmap.height>50000000||Math.max(bitmap.width/bitmap.height,bitmap.height/bitmap.width)>100){bitmap.close();throw Error('Resolución demasiado grande.');}
+    const maximo = 1600;
+    const escala = Math.min(1, maximo / Math.max(bitmap.width, bitmap.height));
+    const ancho = Math.max(1, Math.round(bitmap.width * escala));
+    const alto = Math.max(1, Math.round(bitmap.height * escala));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = ancho;
+    canvas.height = alto;
+
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.drawImage(bitmap, 0, 0, ancho, alto);
+    bitmap.close?.();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.78));
+    if(!blob)throw Error('No se pudo convertir la foto.');
+    if(blob.type!=='image/webp'){
+        const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));
+        if(!jpeg||jpeg.type!=='image/jpeg')throw Error('Formato no compatible.');
+        return new File([jpeg],'producto.jpg',{type:jpeg.type});
+    }
+
+    return new File([blob], "producto.webp", { type: "image/webp" });
 }
 
-function formatearPrecio(precio) {
-    return new Intl.NumberFormat("es-CO", {
-        style: "currency",
-        currency: "COP",
-        maximumFractionDigits: 0
-    }).format(Number(precio));
+function mostrarLista(){
+    const term=normalizar(buscar.value.trim());
+    const resultados=listado.filter(p=>normalizar(p.titulo).includes(term)&&(categoria==='Todos'||convertirALista(p.etiquetas).includes(categoria)));
+    document.querySelector('#cantidad').textContent=resultados.length+' producto'+(resultados.length===1?'':'s');
+    listaProductos.textContent=resultados.length?'':'No hay coincidencias.';
+    for(const producto of resultados){
+        const item=document.createElement('article');
+        item.className='producto-admin';
+        item.innerHTML='<div class="producto-miniatura"><img loading="lazy" decoding="async" alt=""></div><div><h3></h3><p class="precio"></p><div class="acciones-producto"><button class="editar">Editar</button></div></div>';
+        const url=convertirALista(producto.imagenes)[0],img=item.querySelector('img');
+        if(url){
+            img.src=sinMarco(url);
+            const ajuste=leerMarco(url);
+            if(ajuste)pintar(img,ajuste);
+            else{
+                img.style.objectPosition=img.style.transformOrigin=(producto.posicion_x??50)+'% '+(producto.posicion_y??50)+'%';
+                img.style.scale=Math.min(3,Math.max(1,Number(url.split('#maile-z=')[1])/100||1));
+            }
+        }
+        item.querySelector('h3').textContent=producto.titulo;
+        item.querySelector('.precio').textContent='$'+fmt(String(producto.precio));
+        const editar=item.querySelector('button');
+        editar.setAttribute('aria-label','Editar '+producto.titulo);
+        editar.insertAdjacentHTML('afterbegin',icono('M4 20l1-5L17 3l4 4L9 19zM14 6l4 4',17));
+        item.onclick=()=>abrir(producto);
+        listaProductos.append(item);
+    }
 }
 
-function escaparAtributo(texto) {
-    return String(texto || "")
-        .replace(/&/g, "&amp;")
-        .replace(/\"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+let ocupado=false,usuario=null,revision=0,inicial='',modificado=false;
+function liberar(){
+    for(const f of fotos)if(f.file)URL.revokeObjectURL(f.url);
+    fotos=[];enc=null;foto.onload=null;
+    for(const img of [foto,imagen,el('verImagen')])img.removeAttribute('src');
+    gal.replaceChildren();
 }
+function firma(){
+    return JSON.stringify([titulo.value,precio.value,opciones.filter(b=>b.classList.contains('seleccionada')).map(b=>b.dataset.valor),fotos.map(f=>f.url),modificado]);
+}
+function abrir(producto={}){
+    if(ocupado||panel.open)return;
+    liberar();p=producto;modificado=false;
+    titulo.value=p.titulo||'';titulo.oninput();
+    precio.value=fmt(String(p.precio??''));
+    estado.textContent='';
+    el('nombreEditor').textContent=p.id?'Editar vela':'Nueva vela';
+    guardar.textContent=p.id?'Guardar cambios':'Publicar vela';
+    borrar.hidden=!p.id;
+    for(const b of opciones){
+        const nombre=b.dataset.valor;
+        b.classList.toggle('seleccionada',b.matches('.opcion-empaque')?nombre===p.descripcion:convertirALista(p.etiquetas).includes(nombre));
+    }
+    fotos=convertirALista(p.imagenes).map((url,i)=>({url,enc:leerMarco(url),px:i?50:p.posicion_x,py:i?50:p.posicion_y}));
+    actualizar();contar();portada(0);inicial=firma();
+    panel.showModal();panel.scrollTop=0;
+}
+el('nueva').onclick=()=>abrir();
+function cerrar(d){
+    if(ocupado)return;
+    if(d===panel&&firma()!==inicial&&!confirm('¿Descartar los cambios de esta vela?'))return;
+    if(d===ventana&&historial.length&&!confirm('¿Descartar los ajustes de la portada?'))return;
+    d.close();
+}
+panel.onclose=()=>{if(!panel.open)liberar()};
+el('cerrarEditor').onclick=()=>cerrar(panel);
+el('salirFoto').onclick=()=>cerrar(ventana);
+el('volverEdicion').onclick=()=>cerrar(ver);
+for(const d of [panel,ventana,ver]){
+    d.oncancel=e=>{e.preventDefault();cerrar(d)};
+    const barra=d.querySelector('header');
+    if(!barra)continue;
+    let gesto;
+    barra.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0||e.target.closest('button')||ocupado)return;
+        gesto={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};
+        barra.setPointerCapture(e.pointerId);
+    };
+    barra.onpointermove=e=>{
+        if(gesto?.id!==e.pointerId)return;
+        const dy=e.clientY-gesto.y;
+        if(dy>8&&dy>Math.abs(e.clientX-gesto.x)*1.25)d.style.transform='translateY('+dy+'px)';
+    };
+    barra.onpointerup=barra.onpointercancel=barra.onlostpointercapture=e=>{
+        if(gesto?.id!==e.pointerId)return;
+        const dy=e.clientY-gesto.y,dx=e.clientX-gesto.x,ms=performance.now()-gesto.t;
+        gesto=null;d.style.transform='';
+        if(e.type==='pointerup'&&dy>Math.abs(dx)*1.25&&(dy>104||dy>46&&dy/ms>.55))cerrar(d);
+    };
+}
+window.addEventListener('beforeunload',e=>{
+    if(ocupado||panel.open&&(firma()!==inicial||ventana.open&&historial.length)){e.preventDefault();e.returnValue=true}
+});
+function bloquear(valor){
+    ocupado=valor;
+    for(const d of [panel,ver])d.inert=valor;
+}
+picker.onchange=async()=>{
+    const lote=Array.from(picker.files);picker.value='';
+    if(!lote.length||ocupado)return;
+    bloquear(true);
+    try{
+        const nuevas=[];
+        for(const archivo of lote){
+            if(!['image/jpeg','image/png','image/webp'].includes(archivo.type)||archivo.size>20*1024*1024)
+                throw Error('Usa fotos JPG, PNG o WebP de hasta 20 MB.');
+            estado.textContent='Preparando foto '+(nuevas.length+1)+' de '+lote.length;
+            nuevas.push(await optimizarImagen(archivo));
+        }
+        if(!panel.open)return;
+        for(const file of nuevas)fotos.push({file,url:URL.createObjectURL(file)});
+        portada(0);estado.textContent='';
+    }catch{estado.textContent='Revisa las fotos. Usa JPG, PNG o WebP de hasta 20 MB y 50 megapíxeles.'}
+    finally{bloquear(false)}
+};
+foto.onerror=()=>{estado.textContent='No se pudo cargar la portada. Elige otra foto.'};
+async function verificar(){
+    const {data,error}=await supabaseClient.auth.getUser();
+    if(error||!data.user||data.user.id!==usuario)throw Error('sesion');
+}
+async function subir(f){
+    if(!f.file)return f.url;
+    if(f.publicada)return f.publicada;
+    const ruta='catalogo/'+Date.now()+'-'+crypto.randomUUID()+(f.file.type==='image/jpeg'?'.jpg':'.webp');
+    const storage=supabaseClient.storage.from('productos');
+    const {error}=await storage.upload(ruta,f.file,{contentType:f.file.type,upsert:false,cacheControl:'31536000'});
+    if(error)throw error;
+    f.publicada=storage.getPublicUrl(ruta).data.publicUrl;
+    return f.publicada;
+}
+guardar.onclick=async()=>{
+    if(ocupado||!ver.open)return;
+    const salida=el('estadoGuardar');
+    bloquear(true);salida.textContent='Guardando…';
+    try{
+        await verificar();
+        const urls=[];
+        for(const f of fotos)urls.push(await subir(f));
+        if(!ver.open||!usuario)return;
+        urls[0]=conMarco(urls[0],enc);
+        const datos={titulo:titulo.value.trim(),precio:Number(precio.value.replace(/\D/g,'')),
+            descripcion:form.querySelector('.opcion-empaque.seleccionada').dataset.valor,
+            etiquetas:cats.filter(b=>b.classList.contains('seleccionada')).map(b=>b.dataset.valor),
+            imagenes:urls, posicion_x:50,posicion_y:50};
+        const tabla=supabaseClient.from('productos');
+        const consulta=p.id?tabla.update(datos).eq('id',p.id):tabla.insert({...datos,orden:0});
+        const {error}=await consulta.select('id').single();
+        if(error)throw error;
+        ver.close();panel.close();aviso.textContent='Vela guardada.';
+        await cargarProductos();
+    }catch(e){salida.textContent=e.message==='sesion'?'La sesión no está disponible. Revisa tu conexión.':'No se pudo confirmar el guardado. Comprueba la conexión y los permisos.'}
+    finally{bloquear(false)}
+};
+borrar.onclick=async()=>{
+    if(ocupado||!p.id||!confirm('¿Eliminar «'+p.titulo+'» del catálogo?'))return;
+    bloquear(true);
+    try{
+        await verificar();
+        const {error}=await supabaseClient.from('productos').delete().eq('id',p.id).select('id').single();
+        if(error)throw error;
+        panel.close();aviso.textContent='Vela eliminada.';await cargarProductos();
+    }catch{estado.textContent='No se pudo confirmar la eliminación.'}
+    finally{bloquear(false)}
+};
+async function cargarProductos(){
+    const turno=++revision;
+    listaProductos.textContent='Cargando productos…';
+    try{
+        const {data,error}=await supabaseClient.from('productos').select('*').order('orden').order('created_at',{ascending:false});
+        if(turno!==revision||!usuario)return;
+        if(error)throw error;
+        listado=data;mostrarLista();
+    }catch{if(turno===revision)listaProductos.textContent='No se pudo cargar el catálogo. Recarga la página.'}
+}
+function salir(){
+    revision++;usuario=null;
+    for(const d of [ver,ventana,panel])if(d.open)d.close();
+    p=null;liberar();listado=[];listaProductos.replaceChildren();loginForm.reset();form.reset();
+    buscar.value=aviso.textContent='';
+    categoria='Todos';for(const b of filtros.children)b.setAttribute('aria-pressed',b.textContent===categoria);
+    adminPanel.classList.add('oculto');loginPanel.classList.remove('oculto');
+}
+async function entrar(){
+    const {data,error}=await supabaseClient.auth.getUser();
+    if(error||!data.user)throw Error();
+    usuario=data.user.id;
+    loginForm.reset();mensajeLogin.textContent='';
+    loginPanel.classList.add('oculto');adminPanel.classList.remove('oculto');
+    await cargarProductos();
+}
+loginForm.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=loginForm.querySelector('button');
+    if(btn.disabled)return;
+    btn.disabled=true;mensajeLogin.textContent='Ingresando…';
+    try{
+        const {error}=await supabaseClient.auth.signInWithPassword({email:el('correo').value.trim(),password:el('contrasena').value});
+        if(error)throw error;
+        await entrar();
+    }catch{mensajeLogin.textContent='No se pudo iniciar sesión. Comprueba los datos y la conexión.'}
+    finally{btn.disabled=false}
+};
+el('cerrarSesion').onclick=async()=>{
+    const {error}=await supabaseClient.auth.signOut({scope:'local'});
+    if(error)aviso.textContent='No se pudo cerrar la sesión. Vuelve a intentarlo.';else salir();
+};
+if(supabaseClient){
+    supabaseClient.auth.onAuthStateChange((evento,sesion)=>{
+        if(evento==='SIGNED_OUT'||usuario&&sesion?.user.id!==usuario)salir();
+    });
+    supabaseClient.auth.getSession().then(({data})=>{if(data.session)return entrar()}).catch(salir);
+}else mensajeLogin.textContent='No se pudo cargar el acceso. Recarga la página.';

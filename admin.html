@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: https://wheowewslcmhbqchzjik.supabase.co; connect-src 'self' https://wheowewslcmhbqchzjik.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Administrador | Velas Maile</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="admin.css?v=admin15">
+    <link rel="stylesheet" href="admin.css?v=18">
 </head>
 
 <body>
@@ -28,7 +30,7 @@
             <input type="password" id="contrasena" required autocomplete="current-password">
 
             <button type="submit" class="boton-principal">Iniciar sesión</button>
-            <p id="mensajeLogin" class="mensaje"></p>
+            <p id="mensajeLogin" role="status" class="mensaje"></p>
         </form>
     </section>
 
@@ -53,16 +55,16 @@
             <header><h2 id="nombreEditor">Nueva vela</h2><button id="cerrarEditor">Cerrar</button></header>
             <form id="productoForm">
 
-            <input type="hidden" id="productoId">
+            <section class="port"><img id="foto" alt="Portada"><div><small>PORTADA</small><h3 id="nom"></h3><button type="button" id="ajustar">Ajustar foto</button></div></section>
 
-            <label for="titulo">Título del producto</label>
-            <input type="text" id="titulo" required placeholder="Ej. Osita dulce Rosali">
+            <label for="titulo">Nombre de la vela</label>
+            <input type="text" id="titulo" maxlength="160" required placeholder="Ej. Osita dulce Rosali">
 
             <label for="precio">Precio por docena</label>
-            <input type="number" id="precio" min="0" step="100" required placeholder="10000">
+            <div class="pesos"><span>$</span><input type="text" inputmode="numeric" id="precio" maxlength="15" required placeholder="120.000"><span>COP</span></div>
 
 
-            <label>Categorías</label>
+            <label>Empaque</label><p class="ayuda">Elige una opción.</p><div id="cajas"></div><label>Categorías <small id="cuenta"></small></label>
             <p class="ayuda">Puedes seleccionar una o varias.</p>
 
             <div class="selector-opciones" id="selectorCategorias">
@@ -81,11 +83,10 @@
                 <button type="button" class="opcion-categoria" data-valor="Personalizadas">Personalizadas</button>
             </div>
 
-            <p class="ayuda">El catálogo agrupa automáticamente productos de categorías parecidas. Si marcas varias categorías, se usa la de mayor prioridad para ordenar, pero todas siguen apareciendo en la publicación.</p>
 
 
-            <label>Empaque</label>
-            <p class="ayuda">Selecciona una opción.</p>
+
+                        <p class="ayuda"></p>
 
             <div class="selector-opciones" id="selectorEmpaque">
                 <button type="button" class="opcion-empaque" data-valor="Cajita blanca">Cajita blanca</button>
@@ -96,85 +97,24 @@
             </div>
 
 
-            <label for="orden">Orden en el catálogo</label>
-            <input type="number" id="orden" value="0" min="0">
-
-
-            <label for="fotos">Fotos de esta vela</label>
-            <input type="file" id="fotos" accept="image/png,image/jpeg,image/webp" multiple>
-
-            <p class="ayuda">La primera foto será la portada. Puedes subir fotos verticales, horizontales o cuadradas.</p>
-
-            <div id="previewFotos" class="preview-fotos"></div>
-
-
-            <section class="ajuste-portada">
-
-                <div class="titulo-ajuste">
-                    <div>
-                        <h2>Ajustar encuadre</h2>
-                        <p>Amplía la portada y arrastra la foto para encuadrarla.</p>
-                    </div>
-
-                    <button type="button" class="boton-restablecer" id="restablecerPosicion">Restablecer</button>
-                </div>
-
-                <div class="preview-cuadrado">
-
-                    <img id="previewPrincipal" class="preview-principal" src="" alt="Vista previa">
-
-                    <img class="preview-logo" src="imagenes/logo-maile.webp" alt="">
-
-                    <span class="preview-etiqueta">Vista del catálogo</span>
-
-                </div>
-
-                <div class="control-posicion">
-                    <div class="control-cabecera"><label for="aumento">Zoom</label><span id="nivel">1×</span></div>
-                    <input type="range" id="aumento" min="100" max="300" step="5" value="100">
-                </div>
-                <div class="control-posicion">
-                    <div class="control-cabecera">
-                        <label for="posicionX">Horizontal</label>
-                        <span id="valorPosicionX">50%</span>
-                    </div>
-                    <input type="range" id="posicionX" min="0" max="100" value="50">
-                </div>
-
-                <div class="control-posicion">
-                    <div class="control-cabecera">
-                        <label for="posicionY">Vertical</label>
-                        <span id="valorPosicionY">50%</span>
-                    </div>
-                    <input type="range" id="posicionY" min="0" max="100" value="50">
-                </div>
-
-            </section>
-
-
-            <button type="submit" class="boton-principal" id="guardarProducto">Publicar producto</button>
-
-            <button type="button" class="boton-secundario cancelar oculto" id="cancelarEdicion">Cancelar edición</button>
-
-            <button type="button" class="eliminar" id="borrar" hidden>Eliminar vela</button><p role="status" id="mensajeProducto" class="mensaje"></p>
-
-        </form>
-
-
-        </dialog>
-        <section class="productos-admin">
-
-            <div id="listaProductos"></div>
-        </section>
-
-    </section>
-
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<button id="borrar" type="button" hidden>Eliminar vela</button></form>
+<footer><p id="estado" aria-live="polite" role="status"></p><button form="productoForm">Vista previa</button></footer>
+</dialog>
+<section class="productos-admin"><div id="listaProductos"></div></section>
+</section></main>
+<dialog id="recorte" aria-labelledby="tPortada">
+<header><h2 id="tPortada">Ajustar portada</h2><button id="atras" disabled>Deshacer</button><button id="rest">Restablecer</button></header>
+<div id="zonaFoto"><div id="marco"><img id="muestra" draggable="false" alt="Encuadre de la vela"><img id="sello" src="imagenes/logo-maile.webp" alt=""></div>
+<p>Arrastra la foto. Usa dos dedos para ampliar o girar.</p>
+<nav><button id="izq" aria-label="Girar a la izquierda"><b>↶</b>Girar 90°</button><button id="der" aria-label="Girar a la derecha"><b>↷</b>Girar 90°</button></nav>
+<aside><label for="zoom">Zoom<output id="nivel"></output></label><div class="regla zoom"><input type="range" id="zoom" min="100" max="400" step="1"></div>
+<div class="linea"><label for="giro">Enderezar<output id="grados"></output></label></div><div class="regla"><input type="range" id="giro" min="-45" max="45" step=".1"></div>
+<div class="ejes"><div><label for="horizontal">Horizontal <output id="hx"></output></label><div class="regla horizontal"><input type="range" id="horizontal" min="-50" max="50" step=".1"></div></div><div><label for="vertical">Vertical <output id="vy"></output></label><div class="regla vertical"><input type="range" id="vertical" min="-50" max="50" step=".1"></div></div></div>
+</aside></div>
+<footer><button id="salirFoto">Cancelar</button><button id="listo">Aplicar encuadre</button></footer></dialog>
+<dialog id="ver"><div style="overflow:hidden;aspect-ratio:1;border-radius:18px"><img id="verImagen"></div><h2 id="verNombre"></h2><strong id="verPrecio"></strong><p id="verInfo"></p><button id="volverEdicion">Seguir editando</button><p id="estadoGuardar" role="status"></p><button id="guardarProducto">Guardar cambios</button></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="supabase-config.js?v=admin15"></script>
-<script src="admin.js?v=admin15"></script>
-
-
-</body>
-</html>
+<script src="encuadre.js?v=18"></script>
+<script src="admin.js?v=18"></script>
+</body></html>

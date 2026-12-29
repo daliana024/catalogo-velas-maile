@@ -120,3 +120,179 @@ input[type=range]{height:36px}
 .eliminar-foto{width:44px;background:#82372dee;color:white;padding:0}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:abrir .24s ease-out}@keyframes abrir{from{transform:translateY(100%)}}}
 @media(max-width:380px){.producto-admin{grid-template-columns:64px 1fr;gap:8px}.producto-miniatura{width:64px;height:64px}.acciones-producto button,#nueva{padding:0 10px}.barra h2{font-size:29px}}
+
+
+.producto-admin{position:relative;grid-template-columns:98px minmax(0,1fr);padding:8px 18px 8px 8px;gap:16px;border:1px solid #d7bf994d;border-radius:21px;background:#fffcf6f5;box-shadow:0 4px 12px #79512a0b;transition:background .15s}
+.producto-miniatura{width:98px;height:98px;border-radius:15px}
+.producto-admin h3{font-size:24px}
+.producto-admin .precio{font-size:14px;font-weight:500}
+.acciones-producto .editar{border:none;background:none;box-shadow:none;padding:0;color:#356552;font-weight:700;border-radius:0}
+.producto-admin{cursor:pointer;touch-action:manipulation}
+.producto-admin:focus-within{outline:2px solid #24594b}
+.producto-admin:active{background:#e7eddf}
+@media(hover:hover){.producto-admin:hover{background:#f5f6ec}}
+@media(max-width:410px){.producto-admin{grid-template-columns:80px minmax(0,1fr);gap:10px;padding-right:12px}.producto-miniatura{width:80px;height:80px}.producto-admin h3{font-size:21px}}
+@media(max-height:320px){#filtros{position:static}}
+
+#editor{max-width:500px;background-color:#fff9ef}
+#editor header{padding:14px 21px}#editor h2{font-size:32px}
+#productoForm{padding:14px 20px 2px;background:#fffbf3bf}
+.port{display:flex;align-items:center;gap:18px}
+.port img{width:110px;aspect-ratio:1;object-fit:cover;border-radius:18px}
+.port small{font-size:11px;letter-spacing:2px;font-weight:bold}
+.port h3{font:600 24px "Cormorant Garamond",Georgia;margin:3px 0 8px;overflow-wrap:anywhere}
+#ajustar{background:#e4eddf;border:0}
+#editor label{margin-top:17px}
+.pesos{position:relative}
+.pesos span{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-weight:bold}
+.pesos span:last-child{left:auto;right:16px;color:#815a38;font-size:13px}
+#editor #precio{padding:11px 55px 11px 34px;font:600 19px Manrope,Arial}
+#editor .selector-opciones{gap:7px}
+#editor .selector-opciones button{padding:8px 13px}
+#editor footer{position:sticky;bottom:0;background:#fffaf1;border-top:1px solid #ecdcc7;padding:12px 20px calc(12px + env(safe-area-inset-bottom));text-align:center}
+#editor footer button{background:#245548;color:#fff;width:100%;height:48px}
+footer small{display:block;margin-top:6px;font-size:12px}
+#cuenta{margin-left:6px}
+#aviso{font-size:14px}
+#recorte{padding:16px}
+#recorte img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}
+
+
+#recorte{padding:0;max-width:490px;background:#fff9ef;color:#214e43}
+#recorte header{padding:12px 18px;background:#fff9ef}
+#recorte header h2{font-size:30px}
+#recorte button{font-size:14px;min-height:44px}
+#zonaFoto{background:linear-gradient(#fffbf2a6,#fffbf2bd),url(imagenes/botanico.webp) right top/203%;padding:14px 18px}
+#marco{position:relative;overflow:hidden;border-radius:18px;aspect-ratio:1;width:min(100%,max(215px,calc(94dvh - 464px)));margin:auto;background:#ebdfce;touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
+#marco:active{cursor:grabbing}
+#recorte #muestra{position:absolute;top:50%;left:50%;pointer-events:none;max-width:none;aspect-ratio:auto;border-radius:0;height:auto;will-change:transform}
+#marco:after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .18s;background:linear-gradient(90deg,transparent calc(100% - 1px),#fffc 0) 0 0/33.3333% 100%,linear-gradient(transparent calc(100% - 1px),#fffc 0) 0 0/100% 33.3333%;pointer-events:none}
+#marco.mov:after{opacity:1}
+#recorte #sello{position:absolute;left:12px;top:12px;width:10%;border-radius:50%;pointer-events:none}
+#zonaFoto p{text-align:center;color:#71523d;font-size:13px;margin:10px 0}
+#recorte nav,#recorte footer,#recorte section,#recorte label{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#recorte nav button{flex:1;padding:0 6px;background:#fffcf6}
+#recorte nav b{font:23px Segoe UI Symbol;vertical-align:middle;margin-right:6px}
+#recorte aside{background:#fffcf6ef;padding:12px 16px 10px;border:1px solid #ebdeca;border-radius:17px;margin-top:12px}
+#recorte label{margin:0;color:#214e43}
+#recorte output{color:#87613c;font-variant-numeric:tabular-nums}
+#recorte input{display:block;height:32px;margin:0 0 6px}
+#recorte section{font-size:13px;color:#76573b}
+
+
+#recorte footer{position:sticky;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#fffcf6}
+#recorte #listo{background:#225347;color:white;flex:1;height:48px}
+#foto{cursor:pointer}
+#recorte[open]{animation:abrir .22s ease-out}
+@media(prefers-reduced-motion:reduce){#recorte[open]{animation:none}}
+#recorte header{gap:5px;padding:10px 12px}
+#recorte header h2{font-size:24px;margin-right:auto}
+#recorte header button{font-size:13px;padding:0 11px}
+#recorte header button:disabled{opacity:.48}
+#recorte .ejes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.ejes div{min-width:0}
+#recorte .ejes label{font-size:13px}
+#recorte .linea{display:flex;align-items:center;gap:6px}
+#recorte .linea label{flex:1}
+.regla{position:relative;margin:2px 0 4px}
+.regla:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:25px;width:1px;border-radius:1px;background:#ab8963aa;pointer-events:none}
+.regla.zoom:after{left:9px}
+#recorte .regla input{display:block;margin:0;position:relative;z-index:1;background:transparent;appearance:none}
+#recorte .regla input::-webkit-slider-runnable-track{height:3px;background:#d8d6c5;border-radius:6px}
+#recorte .regla input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7.5px;border:2px solid white;border-radius:50%;background:#24594b;box-shadow:0 1px 4px #30201045}
+#recorte .regla input::-moz-range-track{background:#d8d6c5;height:3px}
+#recorte .regla input::-moz-range-thumb{background:#24594b;border:2px solid white;border-radius:50%}
+#recorte input{min-width:0;margin-bottom:4px}
+@media(max-width:390px){#recorte header h2{font-size:21px}#recorte .ejes{gap:10px}#recorte .ejes label{display:block}#recorte .ejes output{display:block}}
+
+
+#editor [hidden]{display:none!important}
+#elegir{width:100%;border-radius:20px;min-height:112px;border:1.5px dashed #ac9674;background:#fffaf1c9;display:flex;align-items:center;justify-content:center;gap:18px;text-align:left;font:600 25px Georgia;color:#27574c}
+#elegir small{display:block;font:14px Manrope,Arial;margin-top:5px}
+#galeria{display:flex;gap:9px;align-items:center;overflow:auto}
+#galeria:not(:empty){padding-top:12px}
+#galeria button{padding:4px 10px;white-space:nowrap}
+#galeria button:has(img){padding:3px;border-radius:12px}
+#galeria button:first-child{border:2px solid #28584b}
+#galeria img{width:46px;height:46px;display:block;border-radius:9px;object-fit:cover}
+#ver{padding:24px;text-align:center;width:min(100%,440px)}
+#ver p,#ver h2{margin:10px auto}
+#ver button{background:#245548;color:white;width:100%}
+
+
+
+#listaProductos article{grid-template-columns:clamp(112px,34vw,158px) minmax(0,1fr);padding:9px 14px 9px 9px;gap:clamp(12px,4vw,22px);border-radius:25px;margin-bottom:16px}
+#listaProductos .producto-miniatura{width:100%;height:auto;aspect-ratio:1;border-radius:18px}
+#listaProductos article>div:last-child{display:block}
+#listaProductos h3{font-size:clamp(23px,5.9vw,29px);line-height:1.05;margin-bottom:8px}
+#listaProductos .precio{font-size:clamp(14px,3.5vw,17px);font-weight:600}
+#listaProductos .precio:after{font-size:14px}
+#listaProductos .acciones-producto{margin:10px 0 0}
+#listaProductos .editar{font-size:16px;min-height:32px;display:flex;gap:7px;align-items:center}
+#editor #selectorEmpaque{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#editor #selectorEmpaque button{display:flex;align-items:center;gap:10px;text-align:left;min-height:67px;border-radius:17px;padding:10px 12px;font-size:15px;line-height:1.22}
+#selectorEmpaque svg{flex:none;width:28px;height:28px}
+#editor #selectorEmpaque button:last-child{grid-column:1/-1;justify-content:center;min-height:54px}
+#galeria button img{width:88px;height:88px;border-radius:12px}
+
+
+@media(max-width:380px){#editor #selectorEmpaque button{padding:8px;gap:6px;font-size:14px}#selectorEmpaque svg{width:22px}}
+
+
+#editor #selectorCategorias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:20px}
+#editor #selectorCategorias button{border-radius:17px;display:flex;align-items:center;gap:10px;padding:10px 25px 10px 12px;min-height:65px;font-size:15px;line-height:1.25;text-align:left;position:relative;overflow-wrap:anywhere}
+#selectorCategorias svg{flex:none}
+#editor #selectorCategorias .seleccionada{background:#26574c;color:#fffaf0}
+#selectorCategorias .seleccionada:after{content:"";position:absolute;right:13px;top:calc(50% - 8px);width:6px;height:12px;border:solid #faf1d8;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#editor #selectorCategorias button:last-child{grid-column:1/-1;justify-content:center}
+#editor label:has(#cuenta){display:flex;align-items:center;justify-content:space-between;font-size:18px;margin-top:24px}
+#cuenta{font-size:14px;color:#28584d}
+@media(max-width:425px){#editor #selectorCategorias button{font-size:14px;padding:9px 17px 9px 8px;gap:6px}#selectorCategorias svg{width:22px}#selectorCategorias .seleccionada:after{right:8px}}
+@media(max-width:355px){#editor #selectorCategorias{grid-template-columns:1fr}}
+
+
+#editor #selectorCategorias{gap:7px;margin-bottom:14px}
+#editor #selectorCategorias button{min-height:53px;border-radius:14px;font-size:14px;gap:8px;padding:7px 22px 7px 11px}
+#selectorCategorias svg{width:22px;height:22px}
+#selectorCategorias .seleccionada:after{width:5px;height:10px;right:11px;top:calc(50% - 7px)}
+@media(max-width:425px){#editor #selectorCategorias button{padding:6px 17px 6px 8px;font-size:13px;gap:6px}#selectorCategorias svg{width:20px}#selectorCategorias .seleccionada:after{right:8px}}
+
+
+:root{--titulo:clamp(24px,6vw,30px);--sub:16px;--ayuda:13px;--op:14px;--icono:22px}
+#editor header h2,#recorte header h2,.barra h2,#ver h2{font:600 var(--titulo)/1.12 "Cormorant Garamond",Georgia,serif}
+#recorte header{flex-wrap:wrap}
+#editor #productoForm>label:has(#cuenta),#editor #productoForm>label,#recorte #zonaFoto label{font:700 var(--sub)/1.3 Manrope,Arial,sans-serif;color:#214e43}
+#editor #productoForm>label:has(#cuenta),#editor #productoForm>label{margin:20px 0 7px}
+#editor .ayuda,#editor #cuenta,#editor footer small,#recorte #zonaFoto p,#elegir small{font:500 var(--ayuda)/1.4 Manrope,Arial,sans-serif;color:#72543d}
+#editor #titulo,#editor #precio{font:500 16px/1.4 Manrope,Arial,sans-serif}
+#editor :is(#selectorEmpaque,#selectorCategorias){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 14px;grid-auto-rows:minmax(53px,auto)}
+#editor :is(#selectorEmpaque,#selectorCategorias) button:nth-child(n){position:relative;min-height:53px;display:flex;align-items:center;gap:8px;padding:6px 21px 6px 11px;border-radius:14px;font:600 var(--op)/1.22 Manrope,Arial,sans-serif}
+#editor :is(#selectorEmpaque,#selectorCategorias) svg{width:var(--icono);height:var(--icono);flex:none}
+#editor :is(#selectorEmpaque,#selectorCategorias) button.seleccionada{background:#26574c;color:#fffaf0}
+#editor :is(#selectorEmpaque,#selectorCategorias) button.seleccionada:after{content:"";position:absolute;right:10px;top:calc(50% - 7px);width:5px;height:10px;border:solid #faf1d8;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@media(max-width:425px){:root{--op:13px;--icono:20px}#editor :is(#selectorEmpaque,#selectorCategorias) button:nth-child(n){padding:6px 17px 6px 8px;gap:6px}}
+@media(max-width:355px){#editor :is(#selectorEmpaque,#selectorCategorias){grid-template-columns:1fr}}
+
+dialog header{touch-action:none;user-select:none;cursor:grab}
+dialog header:before{content:'';position:absolute;width:36px;height:4px;top:4px;left:calc(50% - 18px);background:#d6c9b6;border-radius:3px}
+#editor footer{z-index:3}
+#editor #borrar{margin:16px 0}
+#estado:not(:empty),#estadoGuardar:not(:empty){padding:6px;font-size:14px;color:#8e3824}
+#ver #volverEdicion{background:#edeade;color:#245548;margin:10px auto}
+#ver #verNombre,#verInfo{overflow-wrap:anywhere}
+#verImagen{object-fit:cover}
+#filtros,#galeria{overscroll-behavior-x:contain}
+#listaProductos .editar:after{content:none}
+#listaProductos article{cursor:pointer;touch-action:manipulation}
+#listaProductos article:focus-within{outline:2px solid #245548}
+#editor [hidden],#borrar[hidden]{display:none!important}
+#editor .port>div:first-child{width:110px!important;height:110px!important}
+#editor #galeria img{width:78px;height:78px}
+#editor input[type=range],#recorte input[type=range]{touch-action:pan-y}
+#recorte #marco img{user-select:none;-webkit-touch-callout:none}
+#editor #productoForm{scroll-margin-bottom:100px}
+#editor{scroll-padding:80px 0 105px}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none!important}*{transition:none!important}}
+
+#marco{touch-action:none}
+#editor footer button:disabled{opacity:.6}

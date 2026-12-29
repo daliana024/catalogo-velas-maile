@@ -103,6 +103,9 @@ function mostrarAdmin() {
 }
 
 function mostrarLogin() {
+    listado=[];
+    listaProductos.replaceChildren();
+    buscar.value=aviso.textContent="";
     adminPanel.classList.add("oculto");
     loginPanel.classList.remove("oculto");
 }
@@ -133,6 +136,7 @@ function agregarPreviewExistente(url, indice) {
     eliminar.setAttribute("aria-label", "Eliminar foto");
     eliminar.addEventListener("click", () => {
         imagenesActuales.splice(indice, 1);
+        if(indice===0)restablecerPosicion.click();
         mostrarPreviewCompleto();
         actualizarImagenPrincipal();
     });
@@ -200,7 +204,63 @@ function actualizarImagenPrincipal() {
 posicionXInput.addEventListener("input", actualizarPosicionPreview);
 posicionYInput.addEventListener("input", actualizarPosicionPreview);
 
+const editor=document.querySelector('#editor'), aumento=document.querySelector('#aumento');
+const borrar=document.querySelector('#borrar'), aviso=document.querySelector('#aviso');
+const buscar=document.querySelector('#buscar'), filtros=document.querySelector('#filtros');
+let categoria='Todos', listado=[];
+const normalizar=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+for(const nombre of ['Todos',...CATEGORIAS_VALIDAS]){
+    const btn=document.createElement('button');
+    btn.textContent=nombre;
+    btn.setAttribute('aria-pressed',nombre===categoria);
+    btn.onclick=()=>{
+        categoria=nombre;
+        for(const otro of filtros.children) otro.setAttribute('aria-pressed',otro===btn);
+        btn.scrollIntoView({block:'nearest',inline:'nearest'});
+        mostrarLista();
+    };
+    filtros.append(btn);
+}
+buscar.oninput=mostrarLista;
+function abrirEditor(producto){
+    limpiarFormulario();
+    aviso.textContent=mensajeProducto.textContent='';
+    document.querySelector('#nombreEditor').textContent=producto?'Editar vela':'Nueva vela';
+    borrar.hidden=!producto;
+    if(producto) editarProducto(producto);
+    editor.showModal();
+    editor.scrollTop=0;
+}
+document.querySelector('#nueva').onclick=()=>abrirEditor();
+document.querySelector('#cerrarEditor').onclick=()=>editor.close();
+editor.onclose=()=>{if(!editor.open)limpiarFormulario()};
+editor.oncancel=e=>{if(guardarProducto.disabled)e.preventDefault()};
+
+// El fragmento guarda el encuadre sin modificar el archivo ni la URL enviada al servidor.
+const zoomFoto=url=>Math.min(300,Math.max(100,Number(url?.match(/#maile-z=(\d+)$/)?.[1])||100));
+aumento.oninput=actualizarPosicionPreview;
+previewPrincipal.draggable=false;
+let arrastre;
+previewPrincipal.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||!previewPrincipal.naturalWidth)return;
+    const lado=previewPrincipal.parentElement.clientWidth;
+    const w=previewPrincipal.naturalWidth,h=previewPrincipal.naturalHeight;
+    const k=lado/Math.min(w,h)*aumento.value/100;
+    arrastre={x:e.clientX,y:e.clientY,u:+posicionXInput.value,v:+posicionYInput.value,dx:w*k-lado,dy:h*k-lado};
+    previewPrincipal.setPointerCapture(e.pointerId);
+};
+previewPrincipal.onpointermove=e=>{
+    if(!arrastre||!previewPrincipal.hasPointerCapture(e.pointerId))return;
+    const a=arrastre;
+    if(a.dx>0.1)posicionXInput.value=a.u-(e.clientX-a.x)*100/a.dx;
+    if(a.dy>0.1)posicionYInput.value=a.v-(e.clientY-a.y)*100/a.dy;
+    actualizarPosicionPreview();
+};
+previewPrincipal.onlostpointercapture=()=>arrastre=null;
 function actualizarPosicionPreview() {
+    document.querySelector('#nivel').textContent=aumento.value/100+'×';
+    previewPrincipal.style.transform='scale('+aumento.value/100+')';
+    previewPrincipal.style.transformOrigin=posicionXInput.value+'% '+posicionYInput.value+'%';
     const x = limitarPorcentaje(posicionXInput.value);
     const y = limitarPorcentaje(posicionYInput.value);
     valorPosicionX.textContent = `${x}%`;
@@ -209,6 +269,7 @@ function actualizarPosicionPreview() {
 }
 
 restablecerPosicion.addEventListener("click", () => {
+    aumento.value=100;
     posicionXInput.value = 50;
     posicionYInput.value = 50;
     actualizarPosicionPreview();
@@ -216,6 +277,10 @@ restablecerPosicion.addEventListener("click", () => {
 
 productoForm.addEventListener("submit", async (evento) => {
     evento.preventDefault();
+    if(guardarProducto.disabled)return;
+    const controles=[...productoForm.querySelectorAll("button,input:not([type=file]):not([type=hidden])"),document.querySelector("#cerrarEditor"),fotosInput];
+    controles.forEach(b=>b.disabled=true);
+    try{
     mensajeProducto.textContent = "Guardando producto...";
 
     if (!categoriasSeleccionadas.length) {
@@ -261,6 +326,7 @@ productoForm.addEventListener("submit", async (evento) => {
 
     categoriasSeleccionadas = categoriasSeleccionadas.filter((categoria) => CATEGORIAS_VALIDAS.has(categoria));
 
+    urlsImagenes[0]=urlsImagenes[0].replace(/#maile-z=\d+$/,'')+(+aumento.value>100?'#maile-z='+aumento.value:'');
     const datos = {
         titulo,
         precio,
@@ -282,9 +348,11 @@ productoForm.addEventListener("submit", async (evento) => {
         return;
     }
 
-    mensajeProducto.textContent = productoId ? "Producto actualizado correctamente." : "Producto publicado correctamente.";
+    editor.close();
+    aviso.textContent = productoId ? "Producto actualizado correctamente." : "Producto publicado correctamente.";
     limpiarFormulario();
     await cargarProductos();
+    }catch(error){mensajeProducto.textContent="No se pudo guardar. Revisa la conexión e inténtalo de nuevo.";}finally{controles.forEach(b=>b.disabled=false)}
 });
 
 async function optimizarImagen(archivo) {
@@ -357,12 +425,22 @@ async function cargarProductos() {
 
     listaProductos.innerHTML = "";
 
+    listado=data||[];
     if (!data?.length) {
+        document.querySelector("#cantidad").textContent="0 productos";
         listaProductos.innerHTML = "<p>No hay productos publicados todavía.</p>";
         return;
     }
 
-    data.forEach((producto) => {
+    listado=data;
+    mostrarLista();
+}
+function mostrarLista(){
+    const term=normalizar(buscar.value.trim());
+    const resultados=listado.filter(p=>normalizar(p.titulo).includes(term)&&(categoria==='Todos'||convertirALista(p.etiquetas).includes(categoria)));
+    document.querySelector('#cantidad').textContent=resultados.length+' producto'+(resultados.length===1?'':'s');
+    listaProductos.textContent=resultados.length?'':'No hay coincidencias.';
+    resultados.forEach((producto) => {
         const imagenes = convertirALista(producto.imagenes);
         const x = limitarPorcentaje(producto.posicion_x ?? 50);
         const y = limitarPorcentaje(producto.posicion_y ?? 50);
@@ -372,7 +450,7 @@ async function cargarProductos() {
         item.className = "producto-admin";
         item.innerHTML = `
             <div class="producto-miniatura">
-                <img src="${escaparAtributo(imagenes[0] || "")}" alt="" style="object-position:${x}% ${y}%;">
+                <img loading="lazy" decoding="async" src="${escaparAtributo(imagenes[0] || "")}" alt="" style="transform:scale(${zoomFoto(imagenes[0])/100});transform-origin:${x}% ${y}%;object-position:${x}% ${y}%;">
                 <img class="producto-logo-mini" src="imagenes/logo-maile.webp" alt="">
             </div>
             <div>
@@ -381,15 +459,13 @@ async function cargarProductos() {
                 <p class="empaque-mini"></p>
                 <div class="acciones-producto">
                     <button type="button" class="editar">Editar</button>
-                    <button type="button" class="eliminar">Eliminar</button>
                 </div>
             </div>`;
 
         item.querySelector("h3").textContent = producto.titulo || "Vela Maile";
         item.querySelector(".precio").textContent = formatearPrecio(producto.precio);
         item.querySelector(".empaque-mini").textContent = empaque;
-        item.querySelector(".editar").addEventListener("click", () => editarProducto(producto));
-        item.querySelector(".eliminar").addEventListener("click", () => eliminarProducto(producto));
+        item.querySelector(".editar").addEventListener("click", () => abrirEditor(producto));
         listaProductos.appendChild(item);
     });
 }
@@ -411,6 +487,7 @@ function editarProducto(producto) {
     });
 
     imagenesActuales = convertirALista(producto.imagenes);
+    aumento.value=zoomFoto(imagenesActuales[0]);
     posicionXInput.value = limitarPorcentaje(producto.posicion_x ?? 50);
     posicionYInput.value = limitarPorcentaje(producto.posicion_y ?? 50);
     fotosInput.value = "";
@@ -419,8 +496,8 @@ function editarProducto(producto) {
     actualizarImagenPrincipal();
     guardarProducto.textContent = "Guardar cambios";
     cancelarEdicion.classList.remove("oculto");
-    mensajeProducto.textContent = "Editando producto.";
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    mensajeProducto.textContent = "";
+    borrar.onclick=()=>eliminarProducto(producto);
 }
 
 async function eliminarProducto(producto) {
@@ -433,10 +510,12 @@ async function eliminarProducto(producto) {
         return;
     }
 
+    editor.close();
     await cargarProductos();
 }
 
 cancelarEdicion.addEventListener("click", () => {
+    editor.close();
     limpiarFormulario();
     mensajeProducto.textContent = "";
 });

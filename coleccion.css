@@ -355,3 +355,5 @@ button,.whatsapp{touch-action:manipulation}
 #carrusel.ampliada #ampliar svg{display:none}
 #carrusel.ampliada:after{position:absolute;bottom:12px;right:12px;content:attr(data-zoom);font:600 13px Manrope,Arial;padding:5px 11px;background:#fffaf1eb;border-radius:12px;color:#285c51;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#carrusel *{transition:none!important}}
+
+@media(max-height:340px){.ficha-scroll .carrusel-wrapper{min-width:min(100%,150px)}.ficha-scroll{overflow-y:auto}}

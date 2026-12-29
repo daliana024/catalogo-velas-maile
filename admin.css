@@ -69,3 +69,54 @@ input[type="range"] { width:100%; accent-color:var(--dorado); cursor:pointer; }
 .preview-foto { position: relative; }
 .eliminar-foto { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(120,45,45,.92); color: #fff; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; z-index: 20; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
 .eliminar-foto:active { transform: scale(.92); }
+/* Administración MAILE */
+:root{--marron:#224e43;--dorado:#24594b;--texto:#254b41;--papel:#fffbf3ed}
+body,dialog{background:linear-gradient(#fff8ec91,#fff8ec91),url(imagenes/botanico.webp) right top / 203% auto,#fff8ec}
+body{margin:0;padding:22px 0;font:16px Manrope,Arial,sans-serif}
+.admin{width:min(92%,680px);margin:auto}
+#adminPanel{background:none;padding:0;box-shadow:none}
+.login-panel{margin:clamp(10px,9vh,110px) auto 0;max-width:420px;text-align:center;min-height:auto;border-radius:28px;background:var(--papel);border:1px solid #dfceb3}
+.login-panel label{text-align:left}
+.marca,.encabezado-admin img{width:88px;border-radius:50%}
+.encabezado-admin img{width:58px}
+.encabezado-admin,.barra,dialog header{display:flex;gap:11px;align-items:center;justify-content:space-between}
+.encabezado-admin{padding-bottom:18px;border-bottom:1px solid #bc976b66;margin-bottom:18px}
+.encabezado-admin h1{font-size:29px}
+.encabezado-admin div{flex:1}
+.encabezado-admin p,small,.precio,.ayuda,.titulo-ajuste p{font-size:13px;color:#725237}
+.barra{margin-bottom:16px}
+.barra h2{font-size:34px}
+button,input[type=search],.acciones-producto button,.boton-restablecer{min-height:44px;border-radius:24px;border:1px solid #bba27a77;background:var(--papel);color:var(--texto);font:700 14px Manrope,Arial,sans-serif;padding:0 15px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(.93)}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible{outline:2px solid var(--dorado);outline-offset:2px}
+#nueva,.boton-principal,#filtros [aria-pressed=true]{background:#235548;color:white}
+#buscar{width:100%;border-radius:15px;font-size:16px;font-weight:400;cursor:text}
+#filtros{display:flex;overflow:auto;scrollbar-width:none;gap:8px;padding:12px 5px;position:sticky;top:0;z-index:2;background:#fbf3e6e8;backdrop-filter:blur(10px);border-radius:16px;margin:5px -5px}
+#filtros button{white-space:nowrap}
+.productos-admin{padding:0;border:none;margin-top:10px}
+.producto-admin{grid-template-columns:82px minmax(0,1fr);background:var(--papel);border-radius:20px;padding:10px;align-items:center;margin-bottom:12px;border:1px solid #d7bd9466;box-shadow:0 4px 12px #61402008}
+.producto-miniatura{width:82px;height:82px}
+.producto-admin>div:last-child{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px;overflow-wrap:anywhere}
+.producto-admin h3{font:600 22px/1.05 "Cormorant Garamond",Georgia,serif}
+.producto-admin .precio{color:#765531;font-weight:600}
+.precio:after{content:" / docena";font-weight:400}
+.empaque-mini,.producto-logo-mini{display:none}
+.acciones-producto{grid-column:2;grid-row:1/3;margin:auto}
+.acciones-producto button,.boton-restablecer{background:#e3e9da}
+body:has(dialog[open]){overflow:hidden}
+dialog{width:min(100%,650px);max-width:100%;max-height:94dvh;margin:auto auto 0;border:none;color:inherit;border-radius:26px 26px 0 0;overscroll-behavior:contain}
+dialog::backdrop{background:#1c322e70}
+dialog header{position:sticky;top:0;background:#fff9ef;z-index:25;padding:12px 20px;border-bottom:1px solid var(--borde)}
+#productoForm{padding:0 18px calc(28px + env(safe-area-inset-bottom));background:#fffbf39e}
+#productoForm input{min-width:0}
+#borrar{background:#fff3ed;color:#913e34;margin-top:20px}
+.preview-principal{touch-action:none;cursor:grab;user-select:none}
+.preview-etiqueta{pointer-events:none}
+#editor input[type=file]{font-size:14px}
+#editor .cancelar{width:100%;margin:12px 0}
+.ajuste-portada:has(.preview-principal:not([src])),.ajuste-portada:has(.preview-principal[src=""]){display:none}
+input[type=range]{height:36px}
+.eliminar-foto{width:44px;background:#82372dee;color:white;padding:0}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:abrir .24s ease-out}@keyframes abrir{from{transform:translateY(100%)}}}
+@media(max-width:380px){.producto-admin{grid-template-columns:64px 1fr;gap:8px}.producto-miniatura{width:64px;height:64px}.acciones-producto button,#nueva{padding:0 10px}.barra h2{font-size:29px}}

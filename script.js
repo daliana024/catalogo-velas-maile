@@ -64,6 +64,7 @@ const tituloProducto = document.getElementById("tituloProducto");
 const precioProducto = document.getElementById("precioProducto");
 const etiquetasProducto = document.getElementById("etiquetasProducto");
 const empaqueProducto = document.getElementById("empaqueProducto");
+const marcoFoto=document.getElementById("marcoFoto");
 const imagenGrande = document.getElementById("imagenGrande");
 const indicadores = document.getElementById("indicadores");
 const botonWhatsapp = document.getElementById("botonWhatsapp");
@@ -220,12 +221,14 @@ function guardarCacheCatalogo(data) {
 }
 
 function normalizarProducto(producto) {
+    const fotos=convertirALista(producto.imagenes).filter(url=>typeof url==="string" && url);
     return {
         id: producto.id,
         titulo: producto.titulo || "Vela Maile",
         precio: Number(producto.precio) || 0,
         etiquetas: normalizarEtiquetas(producto.etiquetas),
-        imagenes: convertirALista(producto.imagenes),
+        aumento: Math.min(300,Math.max(100,Number(fotos[0]?.match(/#maile-z=(\d+)$/)?.[1])||100))/100,
+        imagenes: fotos.map(url=>url.replace(/#maile-z=\d+$/,'')),
         empaque: producto.descripcion || "Sin especificar",
         orden: Number(producto.orden) || 0,
         posicion_x: limitarPorcentaje(producto.posicion_x ?? 50),
@@ -461,6 +464,8 @@ function crearTarjetaProducto(producto, indice, posicionVisible) {
     foto.decoding = "async";
     foto.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
 
+    foto.style.scale=producto.aumento;
+    foto.style.transformOrigin=foto.style.objectPosition;
     const original=producto.imagenes[0];
     const reducida=versionFoto(original,"mini");
     foto.onerror=()=>{
@@ -697,8 +702,10 @@ function actualizarImagen() {
     imagenGrande.alt = `${producto.titulo} - Foto ${fotoActual + 1}`;
     imagenGrande.decoding = "async";
     imagenGrande.style.objectPosition = `${producto.posicion_x}% ${producto.posicion_y}%`;
-    imagenGrande.style.transform = "translate3d(0,0,0)";
+    marcoFoto.style.transform = "translate3d(0,0,0)";
 
+    imagenGrande.style.transformOrigin=imagenGrande.style.objectPosition;
+    imagenGrande.style.scale=fotoActual===0?producto.aumento:1;
     actualizarIndicadores();
     actualizarFlechas();
     actualizarWhatsapp(producto);
@@ -778,6 +785,11 @@ function crearIndicadores() {
             thumb.alt="";thumb.fetchPriority="low";thumb.decoding="async";
             thumb.onerror=()=>{punto.textContent=indice+1};
             thumb.src=mini;
+            if(indice===0){
+                thumb.style.objectPosition=thumb.style.transformOrigin=producto.posicion_x+'% '+producto.posicion_y+'%';
+                thumb.style.scale=producto.aumento;
+                punto.style.overflow='hidden';
+            }
             punto.append(thumb);
         }else punto.textContent=indice+1;
         fragmento.appendChild(punto);
@@ -980,25 +992,25 @@ const lupa=document.getElementById('ampliar'),subir=document.getElementById('sub
 let escala=1,zx=0,zy=0,vecina=null,destino=-1,desfase=0,paso=null;
 const mover=x=>'translate3d('+x+'px,0,0)';
 function pintarZoom(k,x=0,y=0,animar=false){
- const antes=imagenGrande.style.transform||'none';
+ const antes=marcoFoto.style.transform||'none';
  escala=Math.min(4,Math.max(1,k));
  const limite=carrusel.clientWidth*(escala-1)/2;
  zx=Math.max(-limite,Math.min(limite,x));zy=Math.max(-limite,Math.min(limite,y));
  const fin='translate3d('+zx+'px,'+zy+'px,0) scale('+escala+')';
- imagenGrande.style.transform=fin;
+ marcoFoto.style.transform=fin;
  carrusel.classList.toggle('ampliada',escala>1);
  carrusel.dataset.zoom=Number(escala.toFixed(1))+'×';
  lupa.setAttribute('aria-label',escala>1?'Restablecer tamaño':'Ampliar fotografía');
- if(animar&&!reducido.matches)imagenGrande.animate([{transform:antes},{transform:fin}],{duration:190,easing:'ease-out'});
+ if(animar&&!reducido.matches)marcoFoto.animate([{transform:antes},{transform:fin}],{duration:190,easing:'ease-out'});
 }
 lupa.onclick=()=>{terminarPaso();pintarZoom(escala>1?1:2,0,0,true)};
 function limpiarVecina(){
  vecina?.remove();vecina=null;destino=-1;desfase=0;
- if(escala===1)imagenGrande.style.transform=mover(0);
+ if(escala===1)marcoFoto.style.transform=mover(0);
 }
 function terminarPaso(){
  if(paso){const f=paso;paso=null;f()}
- imagenGrande.getAnimations().forEach(a=>a.cancel());
+ marcoFoto.getAnimations().forEach(a=>a.cancel());
 }
 function resetearArrastre(){
  paso=null;limpiarVecina();terminarPaso();modal.dispatchEvent(new Event('limpiar'));pintarZoom(1);
@@ -1008,12 +1020,20 @@ function prepararVecina(i){
  const url=productos[productoActual].imagenes[i];
  if(!url)return;
  vecina?.remove();destino=i;
- vecina=new Image();vecina.className='imagen-modal-producto vecina';vecina.alt='';
- vecina.style.objectPosition=imagenGrande.style.objectPosition;
+ vecina=marcoFoto.cloneNode(false);
+ vecina.removeAttribute('id');
+ vecina.className='vecina';
+ const nueva=new Image();
+ nueva.className='imagen-modal-producto';
+ nueva.alt='';
+ vecina.append(nueva);
+ nueva.style.scale=i===0?productos[productoActual].aumento:1;
+ nueva.style.transformOrigin=imagenGrande.style.objectPosition;
+ nueva.style.objectPosition=imagenGrande.style.objectPosition;
  const alta=obtenerFoto(url,'high');
- const nueva=vecina;
+
  nueva.src=alta.naturalWidth?alta.src:versionFoto(url,'mini');
- if(!alta.naturalWidth)alta.decode().then(()=>{if(vecina===nueva)nueva.src=alta.src}).catch(()=>{});
+ if(!alta.naturalWidth)alta.decode().then(()=>{if(vecina?.firstChild===nueva)nueva.src=alta.src}).catch(()=>{});
  vecina.style.transform=mover(Math.sign(i-fotoActual)*carrusel.clientWidth);
  carrusel.append(vecina);
 }
@@ -1022,14 +1042,14 @@ function arrastrar(x){
  if(!productos[productoActual].imagenes[i]){limpiarVecina();x*=.12}
  else prepararVecina(i);
  desfase=Math.max(-w,Math.min(w,x));
- imagenGrande.style.transform=mover(desfase);
+ marcoFoto.style.transform=mover(desfase);
  if(vecina)vecina.style.transform=mover(desfase+Math.sign(i-fotoActual)*w);
 }
 function animarPaso(i,avanza){
- const w=carrusel.clientWidth, lado=Math.sign(destino-fotoActual)*w;
+ const w=Math.max(1,carrusel.clientWidth), lado=Math.sign(destino-fotoActual)*w;
  const fin=avanza?-lado:0;
  const cfg={duration:reducido.matches?0:Math.max(130,Math.min(300,300*Math.abs(fin-desfase)/w)),easing:'cubic-bezier(.22,.72,.22,1)',fill:'forwards'};
- const a=imagenGrande.animate([{transform:mover(desfase)},{transform:mover(fin)}],cfg);
+ const a=marcoFoto.animate([{transform:mover(desfase)},{transform:mover(fin)}],cfg);
  const b=vecina?.animate([{transform:mover(desfase+lado)},{transform:mover(fin+lado)}],cfg);
  const completar=()=>{
     a.cancel();b?.cancel();limpiarVecina();

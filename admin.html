@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="admin.css?v=20260906-4">
+    <link rel="stylesheet" href="admin.css?v=admin15">
 </head>
 
 <body>
@@ -17,7 +17,7 @@
 <main class="admin">
 
     <section id="loginPanel" class="panel login-panel">
-        <h1>Velas Maile</h1>
+        <img class="marca" src="imagenes/logo-maile.webp" alt=""><h1>Velas Maile</h1>
         <p class="subtitulo">Administración del catálogo</p>
 
         <form id="loginForm">
@@ -35,17 +35,23 @@
 
     <section id="adminPanel" class="panel oculto">
 
-        <div class="encabezado-admin">
+        <div class="encabezado-admin"><img src="imagenes/logo-maile.webp" alt="">
             <div>
                 <h1>Velas Maile</h1>
-                <p>Gestión del catálogo</p>
+                <p>Administración</p>
             </div>
 
             <button id="cerrarSesion" class="boton-secundario" type="button">Salir</button>
         </div>
 
 
-        <form id="productoForm">
+        <div class="barra"><div><h2>Mi catálogo</h2><small id="cantidad"></small></div><button id="nueva">＋ Nueva vela</button></div>
+        <input type="search" id="buscar" placeholder="Buscar una vela" aria-label="Buscar una vela">
+        <nav id="filtros" aria-label="Filtrar por categoría"></nav>
+        <p id="aviso" role="status"></p>
+        <dialog id="editor" aria-labelledby="nombreEditor">
+            <header><h2 id="nombreEditor">Nueva vela</h2><button id="cerrarEditor">Cerrar</button></header>
+            <form id="productoForm">
 
             <input type="hidden" id="productoId">
 
@@ -107,10 +113,10 @@
                 <div class="titulo-ajuste">
                     <div>
                         <h2>Ajustar encuadre</h2>
-                        <p>Mueve los controles hasta dejar centrada la primera foto.</p>
+                        <p>Amplía la portada y arrastra la foto para encuadrarla.</p>
                     </div>
 
-                    <button type="button" class="boton-restablecer" id="restablecerPosicion">Centrar</button>
+                    <button type="button" class="boton-restablecer" id="restablecerPosicion">Restablecer</button>
                 </div>
 
                 <div class="preview-cuadrado">
@@ -123,6 +129,10 @@
 
                 </div>
 
+                <div class="control-posicion">
+                    <div class="control-cabecera"><label for="aumento">Zoom</label><span id="nivel">1×</span></div>
+                    <input type="range" id="aumento" min="100" max="300" step="5" value="100">
+                </div>
                 <div class="control-posicion">
                     <div class="control-cabecera">
                         <label for="posicionX">Horizontal</label>
@@ -146,13 +156,14 @@
 
             <button type="button" class="boton-secundario cancelar oculto" id="cancelarEdicion">Cancelar edición</button>
 
-            <p id="mensajeProducto" class="mensaje"></p>
+            <button type="button" class="eliminar" id="borrar" hidden>Eliminar vela</button><p role="status" id="mensajeProducto" class="mensaje"></p>
 
         </form>
 
 
+        </dialog>
         <section class="productos-admin">
-            <h2>Productos publicados</h2>
+
             <div id="listaProductos"></div>
         </section>
 
@@ -161,8 +172,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=20260906-4"></script>
-<script src="admin.js?v=20260906-4"></script>
+<script src="supabase-config.js?v=admin15"></script>
+<script src="admin.js?v=admin15"></script>
 
 
 </body>

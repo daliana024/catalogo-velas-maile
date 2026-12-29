@@ -296,3 +296,58 @@ dialog header:before{content:'';position:absolute;width:36px;height:4px;top:4px;
 
 #marco{touch-action:none}
 #editor footer button:disabled{opacity:.6}
+
+/* Ajuste de portada: foto y mandos en una sola pantalla. */
+#recorte[open]{display:flex;flex-direction:column;max-height:100dvh;height:min(100dvh,810px);overflow:hidden}
+#recorte #zonaFoto{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;gap:6px;padding:12px 14px 0}
+#recorte #marco{width:auto;height:100%;max-width:100%;max-height:calc(min(100vw,490px) - 28px);align-self:center;justify-self:center;aspect-ratio:1;margin:0}
+#marco.limite:before{content:"Amplía con dos dedos para mover más";position:absolute;z-index:2;bottom:8px;left:5%;width:90%;background:#fffaf1eb;color:#254f44;border-radius:12px;font-size:12px;padding:4px;text-align:center;pointer-events:none}
+#recorte output{display:none}
+#recorte #zonaFoto p{margin:0;font-size:12px;line-height:1.25}
+#recorte nav{gap:6px}
+#recorte nav button{white-space:nowrap;min-width:0;font-size:13px;min-height:42px;padding:0}
+#recorte nav :is(#atras,#rest){flex:0 0 42px;display:grid;place-items:center}
+#recorte nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#recorte nav b{font-size:19px;margin-right:3px}
+#recorte aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto auto;grid-auto-flow:column;gap:0 18px;padding:8px 14px 0;margin:0}
+#recorte .ejes{display:contents}
+#recorte .ejes>div{display:contents}
+#recorte #zonaFoto aside label{font-size:14px;line-height:18px}
+#recorte .regla{margin:0;min-width:0}
+#recorte .regla input{height:36px;touch-action:none}
+#recorte footer{position:static;flex:none;padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+#recorte footer #listo{height:44px}
+#recorte .regla:after{left:var(--marca,50%)}
+#recorte .zoom:after{left:9px}
+@media(max-height:580px) and (orientation:landscape){
+ #recorte[open]{max-width:840px;height:100dvh;display:grid;grid-template-columns:1fr min(50%,390px);grid-template-rows:1fr auto;padding:6px 10px;gap:4px 10px}
+ #recorte #zonaFoto{display:contents}
+ #recorte #marco{grid-area:1/1/3/2;width:min(45vw,calc(100dvh - 22px),390px);height:auto;max-height:none}
+ #recorte #zonaFoto p{display:none}
+ #recorte #zonaFoto nav{grid-area:1/2;align-self:start}
+ #recorte aside{grid-area:1/2;align-self:center;margin-top:44px;padding:6px 10px 0}
+ #recorte footer{grid-area:2/2;padding:0 0 env(safe-area-inset-bottom)}
+ #recorte nav button{font-size:12px}
+}
+@media(max-height:330px){#recorte .regla input{height:26px}#recorte nav b{display:none}}
+#editor #galeria{gap:6px;overscroll-behavior-inline:contain}
+#editor #galeria button{flex:none;min-height:0;padding:2px;border-radius:10px}
+#editor #galeria button img{width:46px;height:46px;border-radius:8px}
+#accionesFotos{display:flex;gap:8px;margin-top:8px}
+#accionesFotos:empty{display:none}
+#accionesFotos button{flex:1;padding:5px;font-size:13px}
+#accionesFotos button:last-child{color:#883f36}
+#listaProductos .acciones-producto{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}
+#listaProductos .acciones-producto button{background:none;border:0;padding:0;min-height:44px;font-size:14px}
+#listaProductos .quitar{color:#943f36}
+#ver{padding:0 18px calc(16px + env(safe-area-inset-bottom))}
+#ver header{justify-content:center;touch-action:none;min-height:42px;padding:10px 0 0}
+#ver header h2{font-size:23px;margin:0}
+#vistaFoto{width:min(100%,max(160px,calc(93dvh - 305px)));margin:8px auto;touch-action:none;user-select:none}
+#verImagen{-webkit-user-drag:none;pointer-events:none}
+#verNombre,#verPrecio,#verInfo{touch-action:pan-up}
+#confirmar{max-width:380px;width:92%;margin:auto;padding:24px;border-radius:23px;background:#fffbf3;text-align:center}
+#confirmar p{margin:14px 0 20px;overflow-wrap:anywhere}
+#confirmar form{display:flex;gap:8px}
+#confirmar button{flex:1;padding:4px}
+#confirmar #aceptar{color:white;background:#893f36}

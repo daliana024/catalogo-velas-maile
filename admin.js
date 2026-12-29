@@ -25,7 +25,7 @@ precio.onpaste=e=>{
 };
 let c,p,enc;
 const marco=el('marco'),imagen=el('muestra'),ventana=el('recorte'),z=el('zoom'),g=el('giro');
-let v,inicio,fin,ultimoTap=0,base,cuarto;
+let v,inicio,fin,base,cuarto;
 const dedos=new Map(),rad=Math.PI/180,lim=(a,b)=>Math.max(-b,Math.min(b,a));
 let historial=[],original,pendiente;
 const copia=()=>({...v,cuarto});
@@ -90,7 +90,7 @@ function abrirFoto(){
  imagen.src=el('foto').src;
  original=copia();historial=[];pendiente=null;el('atras').disabled=true;
 
- ultimoTap=0;ventana.showModal();ventana.scrollTop=0;dibujar(false)
+ ventana.showModal();ventana.scrollTop=0;dibujar(false)
 }
 el('ajustar').onclick=el('foto').onclick=abrirFoto;
 el('salirFoto').onclick=()=>ventana.close();
@@ -108,7 +108,7 @@ z.oninput=()=>cambiar(z.value/100,v.a);
 g.oninput=()=>cambiar(v.k,cuarto+Number(g.value));
 
 
-let movido,previo,tocado,rectFoto,cuadro=0,anguloPrevio,giroTotal;
+let avisoBorde,movido,previo,rectFoto,cuadro=0,anguloPrevio,giroTotal;
 function medir(){
  const [a,b=a]=dedos.values();
  return {x:((a.x+b.x)/2-rectFoto.left)/rectFoto.width-.5,
@@ -126,18 +126,17 @@ function desplazarFoto(){
  const b=medir(),dx=b.x-inicio.x,dy=b.y-inicio.y;
  if(dedos.size===1){
     const distancia=Math.hypot(dx,dy)*rectFoto.width;
-    if(!movido&&distancia<3)return;
+    if(!movido&&distancia<1.5)return;
     // Al llegar al borde, invertir la dirección debe surtir efecto enseguida.
-    const factor=.8*(movido?1:1-2/distancia);
     movido=true;
-    v.x+=dx*factor;v.y+=dy*factor;
-    const co=Math.cos(v.a*rad),si=Math.sin(v.a*rad),lado=Math.abs(co)+Math.abs(si);
-    const minimo=Math.max((lado+2*Math.abs(co*v.x+si*v.y))/v.w,
-                          (lado+2*Math.abs(-si*v.x+co*v.y))/v.h);
-    // Ampliar solo lo imprescindible si al mover se descubriría un borde vacío.
-    v.k=Math.max(v.k,Math.min(1.35,minimo));
+    v.x+=dx;v.y+=dy;
     inicio=b;
     dibujar();
+    if(Math.abs(v.x-base.x)<.001&&Math.abs(v.y-base.y)<.001&&distancia>2){
+        marco.classList.add('limite');
+        clearTimeout(avisoBorde);
+        avisoBorde=setTimeout(()=>marco.classList.remove('limite'),1500);
+    }
     return;
  }
  giroTotal+=(b.a-anguloPrevio+540)%360-180;
@@ -157,7 +156,7 @@ marco.onpointerdown=e=>{
  if(dedos.size>=2||e.button!==0)return;
  completarMovimiento();
  if(!dedos.size){
-    previo=copia();tocado={t:performance.now(),x:e.clientX,y:e.clientY};
+    previo=copia();marco.classList.remove("limite");
  }
  try{marco.setPointerCapture(e.pointerId)}catch{}
  dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -175,10 +174,7 @@ marco.onpointerup=marco.onpointercancel=marco.onlostpointercapture=e=>{
  dedos.delete(e.pointerId);
  if(dedos.size){anclar();movido=true;return}
  if(movido&&previo&&['x','y','k','a'].some(k=>Math.abs(v[k]-previo[k])>1e-8))registrarPaso(previo);
- const ahora=performance.now();
- if(!movido&&e.type==='pointerup'&&ahora-tocado.t<300){
- if(ultimoTap&&ahora-ultimoTap.t<320&&Math.hypot(tocado.x-ultimoTap.x,tocado.y-ultimoTap.y)<30){registrarPaso();v.x=v.y=0;dibujar();ultimoTap=0}else ultimoTap=tocado;
- }else ultimoTap=0;
+
 };
 titulo.oninput=()=>el('nom').textContent=titulo.value;
 const opciones=[...panel.querySelectorAll('[data-valor]')];
@@ -196,11 +192,16 @@ port.insertAdjacentHTML('beforebegin','<button type="button" id="elegir"><svg wi
 port.insertAdjacentHTML('afterend','<div id="galeria"></div>');
 const picker=el('archivos'),gal=el('galeria'),bot=el('elegir');
 let fotos=[];
-bot.onclick=()=>picker.click();
+const acciones=document.createElement('div');
+acciones.id='accionesFotos';gal.after(acciones);
+function elegirFotos(){picker.click()}
+bot.onclick=elegirFotos;
+// El evento cancel del selector de archivos también llega al diálogo padre.
+picker.addEventListener('cancel',e=>e.stopPropagation());
 function portada(i){
  if(fotos.length&&enc)fotos[0].enc=enc;
  if(i>0)fotos.unshift(fotos.splice(i,1)[0]);
- gal.replaceChildren();port.hidden=!fotos.length;bot.hidden=!!fotos.length;
+ gal.replaceChildren();acciones.replaceChildren();port.hidden=!fotos.length;bot.hidden=!!fotos.length;
  if(!fotos.length){enc=null;foto.onload=null;foto.removeAttribute('src');return}
  enc=fotos[0].enc;
  foto.onload=()=>{if(!enc)enc=estadoInicial(foto);pintar(foto,enc)};
@@ -208,12 +209,12 @@ function portada(i){
  fotos.forEach((f,j)=>{
  const b=document.createElement('button');b.type='button';b.title='Usar como portada';const mini=new Image();mini.alt='Foto '+(j+1);mini.src=sinMarco(f.url);b.append(mini);b.onclick=()=>portada(j);gal.append(b)
  });
- for(const [t,fn] of [['Agregar',()=>picker.click()],['Quitar portada',()=>{const quitada=fotos.shift();if(quitada.file)URL.revokeObjectURL(quitada.url);enc=null;portada(0)}]]){
- const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;gal.append(b)}
+ for(const [t,fn] of [['Agregar fotos',elegirFotos],['Quitar portada',()=>{const quitada=fotos.shift();if(quitada.file)URL.revokeObjectURL(quitada.url);enc=null;portada(0)}]]){
+ const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;acciones.append(b)}
 }
 form.onsubmit=e=>{
  e.preventDefault();const caja=form.querySelector('.opcion-empaque.seleccionada'),cats=[...form.querySelectorAll('.opcion-categoria.seleccionada')];
- if(!enc||!foto.naturalWidth||!titulo.value.trim()||!precio.value.trim()||!caja||!cats.length){alert('Agrega una foto, el nombre, el empaque y al menos una categoría.');return}
+ if(!enc||!foto.naturalWidth||!titulo.value.trim()||!precio.value.trim()||!caja||!cats.length){estado.textContent='Agrega una foto, el nombre, el empaque y al menos una categoría.';return}
  el('verNombre').textContent=titulo.value;el('verPrecio').textContent='$'+precio.value+' por docena';el('verInfo').textContent=caja.dataset.valor+' · '+cats.map(b=>b.dataset.valor).join(', ');
  el('verImagen').src=foto.src;pintar(el('verImagen'),enc);el('estadoGuardar').textContent='';ver.showModal()
 };
@@ -339,6 +340,11 @@ function mostrarLista(){
         const editar=item.querySelector('button');
         editar.setAttribute('aria-label','Editar '+producto.titulo);
         editar.insertAdjacentHTML('afterbegin',icono('M4 20l1-5L17 3l4 4L9 19zM14 6l4 4',17));
+        const eliminar=document.createElement('button');
+        eliminar.type='button';eliminar.className='quitar';eliminar.textContent='Eliminar';
+        eliminar.setAttribute('aria-label','Eliminar '+producto.titulo);
+        eliminar.onclick=e=>{e.stopPropagation();eliminarVela(producto,false)};
+        editar.after(eliminar);
         item.onclick=()=>abrir(producto);
         listaProductos.append(item);
     }
@@ -372,10 +378,29 @@ function abrir(producto={}){
     panel.showModal();panel.scrollTop=0;
 }
 el('nueva').onclick=()=>abrir();
-function cerrar(d){
-    if(ocupado)return;
-    if(d===panel&&firma()!==inicial&&!confirm('¿Descartar los cambios de esta vela?'))return;
-    if(d===ventana&&historial.length&&!confirm('¿Descartar los ajustes de la portada?'))return;
+const confirmacion=el('confirmar');
+confirmacion.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    confirmacion.close(e.submitter?.value||'cancelar');
+};
+function preguntar(titulo,detalle,accion){
+    if(confirmacion.open)return Promise.resolve(false);
+    el('pregunta').textContent=titulo;
+    el('explicacion').textContent=detalle;
+    el('aceptar').textContent=accion;
+    confirmacion.returnValue='cancelar';
+    return new Promise(resolve=>{
+        confirmacion.addEventListener('close',()=>resolve(confirmacion.returnValue==='aceptar'),{once:true});
+        confirmacion.showModal();
+    });
+}
+async function cerrar(d){
+    if(ocupado||!d.open)return;
+    const fotoEditada=d===ventana&&historial.length;
+    if(fotoEditada||d===panel&&firma()!==inicial){
+        const mensaje=fotoEditada?'La portada conservará el encuadre anterior.':'Se perderán los cambios que aún no has guardado.';
+        if(!await preguntar('¿Descartar cambios?',mensaje,'Descartar'))return;
+    }
     d.close();
 }
 panel.onclose=()=>{if(!panel.open)liberar()};
@@ -383,19 +408,19 @@ el('cerrarEditor').onclick=()=>cerrar(panel);
 el('salirFoto').onclick=()=>cerrar(ventana);
 el('volverEdicion').onclick=()=>cerrar(ver);
 for(const d of [panel,ventana,ver]){
-    d.oncancel=e=>{e.preventDefault();cerrar(d)};
-    const barra=d.querySelector('header');
+    d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();cerrar(d)};
+    const barra=d===ver?ver:d.querySelector('header');
     if(!barra)continue;
     let gesto;
     barra.onpointerdown=e=>{
         if(!e.isPrimary||e.button!==0||e.target.closest('button')||ocupado)return;
         gesto={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};
-        barra.setPointerCapture(e.pointerId);
+        try{barra.setPointerCapture(e.pointerId)}catch{}
     };
     barra.onpointermove=e=>{
         if(gesto?.id!==e.pointerId)return;
         const dy=e.clientY-gesto.y;
-        if(dy>8&&dy>Math.abs(e.clientX-gesto.x)*1.25)d.style.transform='translateY('+dy+'px)';
+        d.style.transform=dy>8&&dy>Math.abs(e.clientX-gesto.x)*1.25?'translateY('+dy+'px)':'';
     };
     barra.onpointerup=barra.onpointercancel=barra.onlostpointercapture=e=>{
         if(gesto?.id!==e.pointerId)return;
@@ -467,15 +492,19 @@ guardar.onclick=async()=>{
     }catch(e){salida.textContent=e.message==='sesion'?'La sesión no está disponible. Revisa tu conexión.':'No se pudo confirmar el guardado. Comprueba la conexión y los permisos.'}
     finally{bloquear(false)}
 };
-borrar.onclick=async()=>{
-    if(ocupado||!p.id||!confirm('¿Eliminar «'+p.titulo+'» del catálogo?'))return;
+borrar.onclick=()=>eliminarVela(p,true);
+async function eliminarVela(producto,desdeEditor){
+    if(ocupado||!producto?.id)return;
+    const propietario=usuario;
+    if(!await preguntar('¿Eliminar vela?', '«'+producto.titulo+'» se quitará del catálogo. Esta acción es permanente.','Eliminar vela'))return;
+    if(!usuario||usuario!==propietario||ocupado)return;
     bloquear(true);
     try{
         await verificar();
-        const {error}=await supabaseClient.from('productos').delete().eq('id',p.id).select('id').single();
+        const {error}=await supabaseClient.from('productos').delete().eq('id',producto.id).select('id').single();
         if(error)throw error;
-        panel.close();aviso.textContent='Vela eliminada.';await cargarProductos();
-    }catch{estado.textContent='No se pudo confirmar la eliminación.'}
+        if(desdeEditor)panel.close();aviso.textContent='Vela eliminada.';await cargarProductos();
+    }catch{(desdeEditor?estado:aviso).textContent='No se pudo confirmar la eliminación.'}
     finally{bloquear(false)}
 };
 async function cargarProductos(){
@@ -490,7 +519,7 @@ async function cargarProductos(){
 }
 function salir(){
     revision++;usuario=null;
-    for(const d of [ver,ventana,panel])if(d.open)d.close();
+    for(const d of [confirmacion,ver,ventana,panel])if(d.open)d.close();
     p=null;liberar();listado=[];listaProductos.replaceChildren();loginForm.reset();form.reset();
     buscar.value=aviso.textContent='';
     categoria='Todos';for(const b of filtros.children)b.setAttribute('aria-pressed',b.textContent===categoria);

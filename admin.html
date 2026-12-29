@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="admin.css?v=18">
+    <link rel="stylesheet" href="admin.css?v=20">
 </head>
 
 <body>
@@ -102,19 +102,23 @@
 </dialog>
 <section class="productos-admin"><div id="listaProductos"></div></section>
 </section></main>
-<dialog id="recorte" aria-labelledby="tPortada">
-<header><h2 id="tPortada">Ajustar portada</h2><button id="atras" disabled>Deshacer</button><button id="rest">Restablecer</button></header>
+<dialog id="recorte" aria-label="Ajustar portada">
+
 <div id="zonaFoto"><div id="marco"><img id="muestra" draggable="false" alt="Encuadre de la vela"><img id="sello" src="imagenes/logo-maile.webp" alt=""></div>
 <p>Arrastra la foto. Usa dos dedos para ampliar o girar.</p>
-<nav><button id="izq" aria-label="Girar a la izquierda"><b>↶</b>Girar 90°</button><button id="der" aria-label="Girar a la derecha"><b>↷</b>Girar 90°</button></nav>
+<nav><button id="atras" title="Deshacer" aria-label="Deshacer" disabled><svg viewBox="0 0 24 24"><path d="M9 5L3 11l6 6M3 11h11q7 0 7 8"/></svg></button><button id="izq" aria-label="Girar a la izquierda"><b>↶</b>Girar 90°</button><button id="der" aria-label="Girar a la derecha"><b>↷</b>Girar 90°</button><button id="rest" title="Restablecer" aria-label="Restablecer"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg></button></nav>
 <aside><label for="zoom">Zoom<output id="nivel"></output></label><div class="regla zoom"><input type="range" id="zoom" min="100" max="400" step="1"></div>
 <div class="linea"><label for="giro">Enderezar<output id="grados"></output></label></div><div class="regla"><input type="range" id="giro" min="-45" max="45" step=".1"></div>
 <div class="ejes"><div><label for="horizontal">Horizontal <output id="hx"></output></label><div class="regla horizontal"><input type="range" id="horizontal" min="-50" max="50" step=".1"></div></div><div><label for="vertical">Vertical <output id="vy"></output></label><div class="regla vertical"><input type="range" id="vertical" min="-50" max="50" step=".1"></div></div></div>
 </aside></div>
 <footer><button id="salirFoto">Cancelar</button><button id="listo">Aplicar encuadre</button></footer></dialog>
-<dialog id="ver"><div style="overflow:hidden;aspect-ratio:1;border-radius:18px"><img id="verImagen"></div><h2 id="verNombre"></h2><strong id="verPrecio"></strong><p id="verInfo"></p><button id="volverEdicion">Seguir editando</button><p id="estadoGuardar" role="status"></p><button id="guardarProducto">Guardar cambios</button></dialog>
+<dialog id="ver" aria-labelledby="verNombre"><header><h2>Vista previa</h2></header><div id="vistaFoto" style="overflow:hidden;aspect-ratio:1;border-radius:18px"><img id="verImagen"></div><h2 id="verNombre"></h2><strong id="verPrecio"></strong><p id="verInfo"></p><button id="volverEdicion">Seguir editando</button><p id="estadoGuardar" role="status"></p><button id="guardarProducto">Guardar cambios</button></dialog>
+<dialog id="confirmar" aria-labelledby="pregunta">
+<h2 id="pregunta"></h2><p id="explicacion"></p>
+<form method="dialog"><button value="cancelar" autofocus>Cancelar</button><button value="aceptar" id="aceptar"></button></form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="supabase-config.js?v=admin15"></script>
-<script src="encuadre.js?v=18"></script>
-<script src="admin.js?v=19"></script>
+<script src="encuadre.js?v=20"></script>
+<script src="admin.js?v=20"></script>
 </body></html>

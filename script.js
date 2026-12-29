@@ -901,12 +901,14 @@ let inicio=null,cerrando=false;
 const dur=ms=>matchMedia('(prefers-reduced-motion:reduce)').matches?0:ms;
 const abrirBase=abrirPublicacion,cerrarBase=cerrarModal;
 abrirPublicacion=function(i, primeraFoto=0){
+ modal.classList.remove('saliendo');
  abrirBase(i, primeraFoto);panel.style.transform='';inicio=null;
- panel.animate([{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:dur(245),easing:'cubic-bezier(.2,.8,.25,1)'});
+ panel.animate([{transform:'translate3d(0,101%,0)'},{transform:'translate3d(0,0,0)'}],
+    {duration:dur(425),easing:'cubic-bezier(.25,.08,.18,1)',fill:'backwards'});
 };
 cerrarModal=function(){
- if(cerrando)return;cerrando=true;inicio=null;resetearArrastre();
- panel.animate([{transform:getComputedStyle(panel).transform},{transform:'translateY(100%)'}],{duration:dur(180),easing:'ease-in'}).onfinish=()=>{cerrarBase();cerrando=false;inicio=null;panel.style.transform=''};
+ if(cerrando)return;cerrando=true;inicio=null;modal.classList.add('saliendo');
+ panel.animate([{transform:getComputedStyle(panel).transform},{transform:'translateY(100%)'}],{duration:dur(255),easing:'cubic-bezier(.42,0,.75,.65)',fill:'forwards'}).onfinish=e=>{cerrarBase();e.target.cancel();cerrando=false;inicio=null;panel.style.transform=''};
 };
 modal.addEventListener('click',e=>{if(e.target===modal&&!cerrando)volverCatalogo()});
 const zona=panel.querySelector('.ficha-scroll');
@@ -938,7 +940,7 @@ panel.addEventListener('pointerdown',e=>{
  if(cerrando||intentoCerrar||e.button!==0||e.target.closest('button,a,input,textarea,select'))return;
  const foto=carrusel.contains(e.target);
  if(!e.isPrimary && (!foto||!dedos.size))return;
- panel.getAnimations().forEach(a=>a.finish());
+
  if(foto){
     if(dedos.size>=2)return;
     terminarPaso();
@@ -993,7 +995,7 @@ function soltar(e){
  }
  if(g.eje==='x'&&g.foto)regresar();
  if(g.eje==='y'){
-    panel.animate([{transform:panel.style.transform||'none'},{transform:'none'}],{duration:dur(175),easing:'ease-out'});
+    panel.animate([{transform:panel.style.transform||'none'},{transform:'none'}],{duration:dur(235),easing:'cubic-bezier(.2,.65,.25,1)'});
     panel.style.transform='';
  }
 }
@@ -1123,3 +1125,7 @@ for(const [id,pasoZoom] of [['masZoom',.5],['menosZoom',-.5]]){
     pintarZoom(k,zx*k/escala,zy*k/escala,true);
  };
 }
+
+// El foco que restaura un diálogo no debe dibujar un aro tras un toque.
+document.addEventListener('pointerdown',()=>document.documentElement.classList.add('con-puntero'),{capture:true,passive:true});
+document.addEventListener('keydown',()=>document.documentElement.classList.remove('con-puntero'),true);

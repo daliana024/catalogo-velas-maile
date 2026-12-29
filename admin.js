@@ -90,12 +90,12 @@ function abrirFoto(){
  imagen.src=el('foto').src;
  original=copia();historial=[];pendiente=null;el('atras').disabled=true;
 
- ventana.showModal();ventana.scrollTop=0;dibujar(false)
+ abrirPanel(ventana);ventana.scrollTop=0;dibujar(false)
 }
 el('ajustar').onclick=el('foto').onclick=abrirFoto;
-el('salirFoto').onclick=()=>ventana.close();
+
 ventana.onclose=()=>{cancelAnimationFrame(cuadro);cuadro=0;dedos.clear()};
-el('listo').onclick=()=>{modificado=true;enc={...v};fotos[seleccion].enc=enc;pintar(gal.children[seleccion].querySelector("img"),enc);pintar(el('foto'),enc);ventana.close()};
+el('listo').onclick=()=>{modificado=true;enc={...v};fotos[seleccion].enc=enc;pintar(gal.children[seleccion].querySelector("img"),enc);pintar(el('foto'),enc);ocultarPanel(ventana)};
 el('rest').onclick=()=>{registrarPaso();restaurar(original)};
 function cambiar(k,a,origen=v,px=0,py=0,dx=0,dy=0){
  k=Math.min(4,Math.max(k,Math.abs(Math.cos(a*rad))+Math.abs(Math.sin(a*rad))));
@@ -408,13 +408,13 @@ function abrir(producto={}){
     }
     fotos=convertirALista(p.imagenes).map((url,i)=>({url,enc:leerMarco(url),px:i?50:p.posicion_x,py:i?50:p.posicion_y}));
     actualizar();contar();mostrarFotos();inicial=firma();
-    panel.showModal();panel.scrollTop=0;
+    abrirPanel(panel);panel.scrollTop=0;
 }
 el('nueva').onclick=()=>abrir();
 const confirmacion=el('confirmar');
 confirmacion.querySelector('form').onsubmit=e=>{
     e.preventDefault();
-    confirmacion.close(e.submitter?.value||'cancelar');
+    ocultarPanel(confirmacion,e.submitter?.value||'cancelar');
 };
 function preguntar(titulo,detalle,accion){
     if(confirmacion.open)return Promise.resolve(false);
@@ -424,17 +424,17 @@ function preguntar(titulo,detalle,accion){
     confirmacion.returnValue='cancelar';
     return new Promise(resolve=>{
         confirmacion.addEventListener('close',()=>resolve(confirmacion.returnValue==='aceptar'),{once:true});
-        confirmacion.showModal();
+        abrirPanel(confirmacion);
     });
 }
 async function cerrar(d){
-    if(ocupado||!d.open)return;
+    if(ocupado||!d.open||d.classList.contains('cerrando'))return;
     const fotoEditada=d===ventana&&historial.length;
     if(fotoEditada||d===panel&&firma()!==inicial){
         const mensaje=fotoEditada?'La portada conservará el encuadre anterior.':'Se perderán los cambios que aún no has guardado.';
         if(!await preguntar('¿Descartar cambios?',mensaje,'Descartar'))return;
     }
-    d.close();
+    await ocultarPanel(d);
 }
 panel.onclose=()=>{if(!panel.open)liberar()};
 el('cerrarEditor').onclick=()=>cerrar(panel);
@@ -457,8 +457,14 @@ for(const d of [panel,ventana]){
     barra.onpointerup=barra.onpointercancel=barra.onlostpointercapture=e=>{
         if(gesto?.id!==e.pointerId)return;
         const dy=e.clientY-gesto.y,dx=e.clientX-gesto.x,ms=performance.now()-gesto.t;
-        gesto=null;d.style.transform='';
-        if(e.type==='pointerup'&&dy>Math.abs(dx)*1.25&&(dy>104||dy>46&&dy/ms>.55))cerrar(d);
+        gesto=null;
+        const soltar=d.style.transform;
+        const salir=e.type==='pointerup'&&dy>Math.abs(dx)*1.25&&(dy>104||dy>46&&dy/ms>.55);
+        if(!salir||firma()!==inicial){
+            d.style.transform='';
+            if(soltar&&!movimientoReducido.matches)d.animate([{transform:soltar},{transform:'none'}],{duration:220,easing:'ease-out'});
+        }
+        if(salir)cerrar(d);
     };
 }
 window.addEventListener('beforeunload',e=>{
@@ -523,7 +529,7 @@ async function guardarVela(){
         const consulta=p.id?tabla.update(datos).eq('id',p.id):tabla.insert({...datos,orden:0});
         const {error}=await consulta.select('id').single();
         if(error)throw error;
-        panel.close();aviso.textContent='Vela guardada.';
+        await ocultarPanel(panel);aviso.textContent='Vela guardada.';
         await cargarProductos();
     }catch(e){salida.textContent=e.message==='sesion'?'La sesión no está disponible. Revisa tu conexión.':'No se pudo confirmar el guardado. Comprueba la conexión y los permisos.'}
     finally{bloquear(false)}
@@ -539,7 +545,7 @@ async function eliminarVela(producto,desdeEditor){
         await verificar();
         const {error}=await supabaseClient.from('productos').delete().eq('id',producto.id).select('id').single();
         if(error)throw error;
-        if(desdeEditor)panel.close();aviso.textContent='Vela eliminada.';await cargarProductos();
+        if(desdeEditor)await ocultarPanel(panel);aviso.textContent='Vela eliminada.';await cargarProductos();
     }catch{(desdeEditor?estado:aviso).textContent='No se pudo confirmar la eliminación.'}
     finally{bloquear(false)}
 };
@@ -591,3 +597,34 @@ if(supabaseClient){
     });
     supabaseClient.auth.getSession().then(({data})=>{if(data.session)return entrar()}).catch(salir);
 }else mensajeLogin.textContent='No se pudo cargar el acceso. Recarga la página.';
+
+// El foco que restaura un diálogo no debe dibujar un aro tras un toque.
+document.addEventListener('pointerdown',()=>document.documentElement.classList.add('con-puntero'),{capture:true,passive:true});
+document.addEventListener('keydown',()=>document.documentElement.classList.remove('con-puntero'),true);
+
+const movimientoReducido=matchMedia('(prefers-reduced-motion: reduce)');
+function abrirPanel(d){
+    d.style.transform='';
+    d.showModal();
+    if(movimientoReducido.matches)return;
+    const aviso=d===confirmacion;
+    d.animate([{transform:aviso?'translateY(8px) scale(.98)':'translate3d(0,101%,0)',opacity:aviso?0:1},
+               {transform:'none',opacity:1}],
+        {duration:aviso?190:380,easing:'cubic-bezier(.25,.08,.18,1)',fill:'backwards'});
+}
+async function ocultarPanel(d,valor=''){
+    if(!d.open||d.classList.contains('cerrando'))return;
+    d.classList.add('cerrando');
+    const aviso=d===confirmacion;
+    if(!movimientoReducido.matches){
+        const inicio=getComputedStyle(d).transform;
+        const anim=d.animate([{transform:inicio,opacity:1},
+            {transform:aviso?'translateY(8px) scale(.98)':'translate3d(0,101%,0)',opacity:aviso?0:1}],
+            {duration:aviso?145:225,easing:'cubic-bezier(.4,0,.75,.65)',fill:'forwards'});
+        await anim.finished.catch(()=>{});
+        anim.cancel();
+    }
+    if(d.open)d.close(valor);
+    d.style.transform='';
+    d.classList.remove('cerrando');
+}

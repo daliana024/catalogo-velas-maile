@@ -118,7 +118,6 @@ dialog header{position:sticky;top:0;background:#fff9ef;z-index:25;padding:12px 2
 .ajuste-portada:has(.preview-principal:not([src])),.ajuste-portada:has(.preview-principal[src=""]){display:none}
 input[type=range]{height:36px}
 .eliminar-foto{width:44px;background:#82372dee;color:white;padding:0}
-@media(prefers-reduced-motion:no-preference){dialog[open]{animation:abrir .24s ease-out}@keyframes abrir{from{transform:translateY(100%)}}}
 @media(max-width:380px){.producto-admin{grid-template-columns:64px 1fr;gap:8px}.producto-miniatura{width:64px;height:64px}.acciones-producto button,#nueva{padding:0 10px}.barra h2{font-size:29px}}
 
 
@@ -128,7 +127,6 @@ input[type=range]{height:36px}
 .producto-admin .precio{font-size:14px;font-weight:500}
 .acciones-producto .editar{border:none;background:none;box-shadow:none;padding:0;color:#356552;font-weight:700;border-radius:0}
 .producto-admin{cursor:pointer;touch-action:manipulation}
-.producto-admin:focus-within{outline:2px solid #24594b}
 .producto-admin:active{background:#e7eddf}
 @media(hover:hover){.producto-admin:hover{background:#f5f6ec}}
 @media(max-width:410px){.producto-admin{grid-template-columns:80px minmax(0,1fr);gap:10px;padding-right:12px}.producto-miniatura{width:80px;height:80px}.producto-admin h3{font-size:21px}}
@@ -183,7 +181,6 @@ footer small{display:block;margin-top:6px;font-size:12px}
 #recorte footer{position:sticky;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#fffcf6}
 #recorte #listo{background:#225347;color:white;flex:1;height:48px}
 #foto{cursor:pointer}
-#recorte[open]{animation:abrir .22s ease-out}
 @media(prefers-reduced-motion:reduce){#recorte[open]{animation:none}}
 #recorte header{gap:5px;padding:10px 12px}
 #recorte header h2{font-size:24px;margin-right:auto}
@@ -278,7 +275,6 @@ dialog header:before{content:'';position:absolute;width:36px;height:4px;top:4px;
 #filtros,#galeria{overscroll-behavior-x:contain}
 #listaProductos .editar:after{content:none}
 #listaProductos article{cursor:pointer;touch-action:manipulation}
-#listaProductos article:focus-within{outline:2px solid #245548}
 #editor [hidden],#borrar[hidden]{display:none!important}
 #editor .port>div:first-child{width:110px!important;height:110px!important}
 #editor #galeria img{width:78px;height:78px}
@@ -346,3 +342,29 @@ dialog header:before{content:'';position:absolute;width:36px;height:4px;top:4px;
 #accionesFotos{flex-wrap:wrap}
 #accionesFotos button{flex:1 1 88px}
 #accionesFotos button:nth-child(2):not(:last-child){background:#e3eddf;color:#245548}
+
+/* Respuesta táctil local. El teclado conserva su indicador de foco. */
+html{-webkit-tap-highlight-color:transparent}
+:where(button,a,input,dialog,[role="dialog"]){-webkit-tap-highlight-color:transparent}
+:where(button,a,dialog,[role="dialog"]):focus:not(:focus-visible){outline:none}
+html.con-puntero :is(button,a,dialog,[role="dialog"],input[type=range]):focus{outline:none!important}
+button:focus-visible,a:focus-visible{outline:2px solid #245548;outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){
+ button,a.whatsapp{transition:background-color .16s ease,color .16s ease,filter .14s ease,scale .16s ease}
+ button:enabled:active,a.whatsapp:active{filter:brightness(.95)}
+}
+
+dialog:focus{outline:none}
+button,.producto-admin,#marco,dialog header{user-select:none;-webkit-user-select:none}
+#listaProductos article{transition:background-color .15s ease,box-shadow .15s ease}
+#listaProductos article:active{background:#f0f2e6;box-shadow:0 1px 4px #61402014}
+#listaProductos .acciones-producto button:focus-visible{outline-offset:2px}
+#editor footer button:focus-visible,#nueva:focus-visible,.boton-principal:focus-visible{outline-color:#fff}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]::backdrop{animation:velo .3s ease-out both}
+ dialog.cerrando::backdrop{animation:veloSalida .21s ease-in both}
+ @keyframes veloSalida{from{opacity:1}to{opacity:0}}
+ @keyframes velo{from{opacity:0}to{opacity:1}}
+ button:enabled:active{scale:.98}
+}
+dialog.cerrando{pointer-events:none}

@@ -366,3 +366,7 @@ img,#marcoFoto,.punto{user-select:none;-webkit-user-select:none}
 .pasos-zoom button{width:46px;height:44px;border:0;border-radius:50%;color:#245548;background:none;font:22px Arial;cursor:pointer}
 .pasos-zoom button:disabled{opacity:.4}
 .pasos-zoom button:active{background:#e3e9da}
+
+.franja .filtros-categorias,.indicadores{overscroll-behavior-x:contain;scroll-padding-inline:6px}
+.filtro-categoria:active,.flecha:enabled:active,.punto:active,.boton-detalles:active{filter:brightness(.94)}
+@media(prefers-reduced-motion:reduce){.filtro-categoria,.flecha,.punto,.boton-detalles{transition:none}}

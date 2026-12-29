@@ -357,3 +357,12 @@ button,.whatsapp{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){#carrusel *{transition:none!important}}
 
 @media(max-height:340px){.ficha-scroll .carrusel-wrapper{min-width:min(100%,150px)}.ficha-scroll{overflow-y:auto}}
+
+img,.producto-imagen-contenedor,.portada,#carrusel,.punto{-webkit-touch-callout:none;-webkit-user-drag:none}
+img,#marcoFoto,.punto{user-select:none;-webkit-user-select:none}
+#carrusel.ampliada .logo-modal{opacity:.85;pointer-events:none}
+.pasos-zoom{display:none;position:absolute;bottom:10px;left:10px;z-index:8;border-radius:24px;background:#fffaf1f5;box-shadow:0 2px 8px #39260921}
+.ampliada .pasos-zoom{display:flex}
+.pasos-zoom button{width:46px;height:44px;border:0;border-radius:50%;color:#245548;background:none;font:22px Arial;cursor:pointer}
+.pasos-zoom button:disabled{opacity:.4}
+.pasos-zoom button:active{background:#e3e9da}

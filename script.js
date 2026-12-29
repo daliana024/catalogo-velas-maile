@@ -652,7 +652,6 @@ function abrirPublicacion(indice, primeraFoto=0) {
 
 function cerrarModal() {
     cambio++;
-    solicitud?.abort();
     document.querySelector(".app").inert=false;
     clearTimeout(pendienteFoto);
     origenFicha?.focus({preventScroll:true});
@@ -694,8 +693,6 @@ function actualizarImagen() {
     if (!producto || !producto.imagenes.length) return;
 
     const url = producto.imagenes[fotoActual];
-    adjunto=null;
-    solicitud?.abort();
 
     pintarZoom(1);verImagen(url);
 
@@ -819,46 +816,23 @@ function actualizarIndicadores() {
 }
 
 const estadoFoto=document.getElementById("estadoCompartir");
-let adjunto, solicitud;
-async function prepararAdjunto(url){
-    adjunto=null;
-    solicitud?.abort();
-    if(!navigator.canShare || !navigator.share)return;
-    const control=solicitud=new AbortController();
-    try{
-        const res=await fetch(url,{signal:control.signal,cache:"force-cache"});
-        if(!res.ok)return;
-        const blob=await res.blob();
-        const extension={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[blob.type];
-        if(!extension || control.signal.aborted)return;
-        const file=new File([blob],"MAILE."+extension,{type:blob.type});
-        if(navigator.canShare({files:[file]}))adjunto={url,file};
-    }catch{/* Compartir el enlace cuando no se pueda adjuntar la foto. */}
-}
 document.getElementById("compartir").onclick=async ()=>{
-    const p=productos[productoActual], url=p.imagenes[fotoActual];
+    const p=productos[productoActual], url=enlaceFicha(p);
     const text=p.titulo+" · "+formatearPrecio(p.precio)+" por docena · Velas Maile";
     const datos={title:p.titulo,text,url};
     try{
         if(navigator.share){
-            if(!ahorro && adjunto?.url!==url && navigator.canShare){
-                const turno=cambio;
-                await Promise.race([prepararAdjunto(url),new Promise(resolve=>setTimeout(resolve,1500))]);
-                if(turno!==cambio)return;
-            }
-            if(adjunto?.url===url && navigator.canShare({files:[adjunto.file],text})){
-                await navigator.share({files:[adjunto.file],text});
-            }else await navigator.share(datos);
+            await navigator.share(datos);
             return;
         }
     }catch(e){if(e.name==="AbortError")return;}
     try{
         await navigator.clipboard.writeText(text+"\n"+url);
-        estadoFoto.textContent="Enlace de la foto y precio copiados para compartir.";
-    }catch{window.prompt("Copia el enlace de la foto",url);}
+        estadoFoto.textContent="Enlace de la vela y precio copiados para compartir.";
+    }catch{window.prompt("Copia el enlace de la vela",url);}
 };
 botonWhatsapp.prepend(document.querySelector(".boton-red svg").cloneNode(true));
-function actualizarWhatsapp(producto) {
+function enlaceFicha(producto) {
     const base="https://daliana024.github.io/catalogo-velas-maile/";
     const ficha=typeof enlacesMaile==="undefined"?null:enlacesMaile[producto.id];
     const imagen=producto.imagenes[fotoActual].split("/").pop();
@@ -866,6 +840,10 @@ function actualizarWhatsapp(producto) {
     const vigente=n===fotoActual && ficha?.titulo===producto.titulo && Number(ficha?.precio)===producto.precio;
     const enlace=vigente ? base+"v/"+ficha.slug+(n?"-foto-"+(n+1):"")+"/"
         : base+"?vela="+encodeURIComponent(producto.id)+"&foto="+(fotoActual+1);
+    return enlace;
+}
+function actualizarWhatsapp(producto) {
+    const enlace=enlaceFicha(producto);
     const mensaje="Hola, me interesa esta vela. 🤍\n\n"+enlace;
     botonWhatsapp.href =
         "https://wa.me/573008866132?text=" + encodeURIComponent(mensaje);
@@ -925,7 +903,7 @@ const cambios=new ResizeObserver(ajustarGestos);
 
 
 const dedos=new Map();
-let pinza;
+let pinza, toque;
 function medir(){
  const [a,b=a]=dedos.values(),r=carrusel.getBoundingClientRect();
  return {x:(a.x+b.x)/2-r.left-r.width/2,y:(a.y+b.y)/2-r.top-r.height/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1,k:escala,zx,zy};
@@ -939,7 +917,7 @@ panel.addEventListener('pointerdown',e=>{
     if(dedos.size>=2)return;
     terminarPaso();
     dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});pinza=medir();
-    if(dedos.size===2){inicio=null;panel.style.transform='';limpiarVecina()}
+    if(dedos.size===2){toque=null;inicio=null;panel.style.transform='';limpiarVecina()}
  }
  try{panel.setPointerCapture(e.pointerId)}catch{}
  if(dedos.size<2)inicio={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),foto,eje:null};
@@ -968,10 +946,16 @@ function soltar(e){
  if(dedos.delete(e.pointerId)&&dedos.size)pinza=medir();
  if(!inicio||inicio.id!==e.pointerId)return;
  const g=inicio;inicio=null;
+ if(g.eje||!g.foto||e.type!=='pointerup')toque=null;
  const x=e.clientX-g.x,y=e.clientY-g.y,v=Math.max(1,performance.now()-g.t);
     if(e.type==='pointerup'){
-    if(g.foto&&!g.eje&&Math.hypot(x,y)<8){
-      pintarZoom(escala>1?1:2,-pinza.x,-pinza.y,true);return;
+    if(g.foto&&!g.eje&&Math.hypot(x,y)<8&&v<300){
+      const t=performance.now();
+      if(toque&&t-toque.t<320&&Math.hypot(g.x-toque.x,g.y-toque.y)<32&&toque.src===imagenGrande.src){
+        toque=null;
+        pintarZoom(escala>1?1:2,-pinza.x,-pinza.y,true);
+      }else toque={x:g.x,y:g.y,t,src:imagenGrande.src};
+      return;
     }
     if(g.eje==='y'&&y>Math.abs(x)*1.12&&(y>95||(y>38&&y/v>.45))){volverCatalogo();return}
     if(g.eje==='x'&&g.foto&&Math.abs(x)>Math.abs(y)&&(Math.abs(x)>carrusel.clientWidth*.20||(Math.abs(x)>25&&Math.abs(x)/v>.32))){
@@ -985,13 +969,14 @@ function soltar(e){
  }
 }
 for(const tipo of ['pointerup','pointercancel','lostpointercapture'])panel.addEventListener(tipo,soltar);
-modal.addEventListener('limpiar',()=>{dedos.clear();inicio=null});
+modal.addEventListener('limpiar',()=>{dedos.clear();inicio=null;toque=null});
 })();
 const reducido=matchMedia('(prefers-reduced-motion:reduce)');
 const lupa=document.getElementById('ampliar'),subir=document.getElementById('subir');
 let escala=1,zx=0,zy=0,vecina=null,destino=-1,desfase=0,paso=null;
 const mover=x=>'translate3d('+x+'px,0,0)';
 function pintarZoom(k,x=0,y=0,animar=false){
+ marcoFoto.getAnimations().forEach(a=>a.cancel());
  const antes=marcoFoto.style.transform||'none';
  escala=Math.min(4,Math.max(1,k));
  const limite=carrusel.clientWidth*(escala-1)/2;
@@ -999,6 +984,7 @@ function pintarZoom(k,x=0,y=0,animar=false){
  const fin='translate3d('+zx+'px,'+zy+'px,0) scale('+escala+')';
  marcoFoto.style.transform=fin;
  carrusel.classList.toggle('ampliada',escala>1);
+ document.getElementById('masZoom').disabled=escala>=4;
  carrusel.dataset.zoom=Number(escala.toFixed(1))+'×';
  lupa.setAttribute('aria-label',escala>1?'Restablecer tamaño':'Ampliar fotografía');
  if(animar&&!reducido.matches)marcoFoto.animate([{transform:antes},{transform:fin}],{duration:190,easing:'ease-out'});
@@ -1082,3 +1068,17 @@ subir.onclick=()=>{
 document.addEventListener('click',e=>{
  if(!reducido.matches&&e.isTrusted&&navigator.vibrate&&e.target.closest('.punto,.filtro-categoria,.flecha'))navigator.vibrate(8);
 });
+
+// Disuasión local únicamente. Conserva menús de enlaces, controles y texto.
+for(const tipo of ['contextmenu','dragstart']){
+ document.addEventListener(tipo,e=>{
+    if(e.target.closest('img,.producto-imagen-contenedor,.portada,#marcoFoto,.vecina,.punto')&&!e.target.closest('a'))e.preventDefault();
+ });
+}
+for(const [id,pasoZoom] of [['masZoom',.5],['menosZoom',-.5]]){
+ document.getElementById(id).onclick=()=>{
+    terminarPaso();
+    const k=Math.min(4,Math.max(1,escala+pasoZoom));
+    pintarZoom(k,zx*k/escala,zy*k/escala,true);
+ };
+}

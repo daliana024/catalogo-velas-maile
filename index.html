@@ -25,11 +25,11 @@ const primeraCarga=solicitarCatalogo().catch(()=>null);
 </script>
 <script defer src="vista-rapida/archivos.js?v=10"></script>
 <script defer src="enlaces.js?v=11"></script>
-<script defer src="script.js?v=encuadre15"></script>
+<script defer src="script.js?v=zoom16"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos.css?v=botanico-1">
-<link rel='stylesheet' href='coleccion.css?v=encuadre15'></head>
+<link rel='stylesheet' href='coleccion.css?v=zoom16'></head>
 
 <body>
 
@@ -96,7 +96,8 @@ const primeraCarga=solicitarCatalogo().catch(()=>null);
 
                 <button class="reintentar" type="button" hidden id="reintentarFoto">Volver a cargar foto</button><div id="marcoFoto" style="position:absolute;inset:0;overflow:hidden"><img fetchpriority="high" id="imagenGrande" class="imagen-modal-producto" src="" alt=""></div>
 
-                <button id="ampliar" aria-label="Ampliar fotografía"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button><img class="logo-modal" src="imagenes/logo-maile.webp" alt="" aria-hidden="true" width="58" height="58" decoding="async">
+                <div class="pasos-zoom"><button id="menosZoom" aria-label="Reducir fotografía">−</button><button id="masZoom" aria-label="Ampliar más">+</button></div>
+                <button id="ampliar" title="Doble toque o pellizco para ampliar" aria-label="Ampliar fotografía"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button><img class="logo-modal" src="imagenes/logo-maile.webp" alt="" aria-hidden="true" width="58" height="58" decoding="async">
 
             </div>
 

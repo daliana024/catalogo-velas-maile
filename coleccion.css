@@ -286,3 +286,8 @@ body,html{overflow-x:clip}
 .informacion .etiqueta+.etiqueta:before{content:none}
 .informacion .etiqueta{padding:0;font-size:13px;color:#674630}
 @media(max-height:685px){.informacion h2{font-size:29px}.informacion .etiquetas{gap:2px 12px}.informacion .etiqueta{font-size:12px}}
+
+/* Deslizar la ficha sin interceptar el zoom ni el desplazamiento de textos ampliados. */
+.ficha-scroll,.ficha-scroll .carrusel,.consulta-fija{touch-action:pinch-zoom}
+.ficha-scroll.con-desborde{touch-action:pan-y pinch-zoom}
+.ficha-scroll.con-desborde .carrusel{touch-action:pinch-zoom}

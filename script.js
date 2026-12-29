@@ -21,9 +21,9 @@ function verImagen(url){
     if(previa?.naturalWidth||mini===url||mini===grande)mostrar(grande);
     else{
         mostrar(mini);
-        const alta=new Image();
+        const alta=previa || new Image();
         alta.fetchPriority="high";
-        alta.src=grande;
+        if(!previa)alta.src=grande;
         alta.decode().then(()=>mostrar(grande)).catch(()=>{if(grande!==url)mostrar(url)});
     }
 }
@@ -84,9 +84,9 @@ let categoriaActiva = "Todos";
 let productoActual = 0;
 let fotoActual = 0;
 let estadoModalAgregado = false;
-let inicioPointerX = 0;
-let inicioPointerY = 0;
-let pointerActivo = false;
+
+
+
 let ultimoCambioFoto = 0;
 let desplazamientoActual = 0;
 let frameArrastre = 0;
@@ -127,19 +127,7 @@ async function cargarProductos(hayCacheVisible = false) {
             throw new Error("Configuración de Supabase no disponible.");
         }
 
-        const columnas = "id,titulo,precio,descripcion,etiquetas,imagenes,orden,posicion_x,posicion_y,created_at";
-        const url = `${SUPABASE_URL}/rest/v1/productos?select=${encodeURIComponent(columnas)}&order=orden.asc,created_at.desc`;
-
-        const respuesta = await fetch(url, {
-            method: "GET",
-            headers: {
-                apikey: SUPABASE_KEY,
-                Authorization: `Bearer ${SUPABASE_KEY}`,
-                Accept: "application/json"
-            },
-            cache: "no-store"
-        });
-
+        const respuesta = await primeraCarga || await fetch(urlMaile, opcionesMaile);
         if (!respuesta.ok) {
             const detalle = await respuesta.text().catch(() => "");
             throw new Error(detalle || `Error ${respuesta.status}`);
@@ -462,13 +450,14 @@ function crearTarjetaProducto(producto, indice, posicionVisible) {
 
     const original=producto.imagenes[0];
     const reducida=versionFoto(original,"mini");
-    if(reducida!==original)foto.onerror=()=>{foto.onerror=null;foto.src=original};
+    foto.onerror=()=>{foto.onerror=null;foto.src=original};
+    if(!ahorro)botonFoto.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")precargarImagen(original)});
     if (posicionVisible < 2) {
         foto.src = reducida;
         foto.fetchPriority = posicionVisible === 0 ? "high" : "auto";
     } else {
         foto.dataset.src = reducida;
-        foto.loading = "lazy";
+        // El observador inicia la descarga antes de entrar en pantalla.
     }
 
     const logo = document.createElement("img");
@@ -541,7 +530,7 @@ function crearObservadorImagenes() {
                 observador.unobserve(img);
             });
         },
-        { rootMargin: ahorro?"80px 0px":"420px 0px", threshold: 0.01 }
+        { rootMargin: ahorro?"150px 0px":"800px 0px", threshold: 0.01 }
     );
 }
 
@@ -853,69 +842,6 @@ function resetearArrastre() {
     if (imagenGrande) imagenGrande.style.transform = "translate3d(0,0,0)";
 }
 
-if (carrusel) {
-    carrusel.addEventListener("pointerdown", (evento) => {
-        if (evento.pointerType === "mouse" && evento.button !== 0) return;
-
-        inicioPointerX = evento.clientX;
-        inicioPointerY = evento.clientY;
-        pointerActivo = true;
-        desplazamientoActual = 0;
-
-        carrusel.classList.add("arrastrando");
-        precargarFotosAlrededor();
-
-        try {
-            carrusel.setPointerCapture(evento.pointerId);
-        } catch (_) {}
-    });
-
-    carrusel.addEventListener("pointermove", (evento) => {
-        if (!pointerActivo) return;
-
-        const dx = evento.clientX - inicioPointerX;
-        const dy = evento.clientY - inicioPointerY;
-
-        if (Math.abs(dx) < 5) return;
-        if (Math.abs(dx) <= Math.abs(dy) * 1.05) return;
-
-        aplicarArrastre(dx * 0.72);
-
-        const producto = productos[productoActual];
-        if (!producto) return;
-
-        if (dx < 0 && fotoActual < producto.imagenes.length - 1) {
-            precargarImagen(producto.imagenes[fotoActual + 1]);
-        }
-
-        if (dx > 0 && fotoActual > 0) {
-            precargarImagen(producto.imagenes[fotoActual - 1]);
-        }
-    });
-
-    carrusel.addEventListener("pointerup", (evento) => {
-        if (!pointerActivo) return;
-
-        pointerActivo = false;
-
-        const dx = evento.clientX - inicioPointerX;
-        const dy = evento.clientY - inicioPointerY;
-        const esHorizontal = Math.abs(dx) > Math.abs(dy) * 1.05;
-
-        resetearArrastre();
-
-        if (!esHorizontal || Math.abs(dx) < 24) return;
-
-        if (dx < 0) fotoSiguiente();
-        else fotoAnterior();
-    });
-
-    carrusel.addEventListener("pointercancel", () => {
-        pointerActivo = false;
-        resetearArrastre();
-    });
-}
-
 document.addEventListener("keydown", (evento) => {
     if (!modal || modal.style.display !== "block") return;
 
@@ -942,12 +868,12 @@ function escaparHTML(texto) {
 }
 
 ;(()=>{
-const panel=modal.querySelector('.modal-contenido'),asa=panel.querySelector('.barra-superior');
-let inicio=null,dy=0,t0=0,cerrando=false;
+const panel=modal.querySelector('.modal-contenido');
+let inicio=null,cerrando=false;
 const dur=ms=>matchMedia('(prefers-reduced-motion:reduce)').matches?0:ms;
 const abrirBase=abrirPublicacion,cerrarBase=cerrarModal;
 abrirPublicacion=function(i, primeraFoto=0){
- abrirBase(i, primeraFoto);panel.style.transform='';dy=0;
+ abrirBase(i, primeraFoto);panel.style.transform='';inicio=null;
  panel.animate([{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:dur(300),easing:'cubic-bezier(.2,.8,.25,1)'});
 };
 cerrarModal=function(){
@@ -955,11 +881,52 @@ cerrarModal=function(){
  panel.animate([{transform:getComputedStyle(panel).transform},{transform:'translateY(100%)'}],{duration:dur(180),easing:'ease-in'}).onfinish=()=>{cerrarBase();cerrando=false;inicio=null;panel.style.transform=''};
 };
 modal.addEventListener('click',e=>{if(e.target===modal&&!cerrando)volverCatalogo()});
-asa.onpointerdown=e=>{if(e.target.closest('button')||!e.isPrimary||e.button!==0)return;inicio=e.clientY;t0=performance.now();dy=0;asa.setPointerCapture(e.pointerId)};
-asa.onpointermove=e=>{if(inicio===null)return;dy=Math.max(0,e.clientY-inicio);panel.style.transform='translateY('+dy+'px)'};
-asa.onpointerup=asa.onpointercancel=e=>{
- if(inicio===null)return;inicio=null;
- if(e.type==='pointerup'&&(dy>85||(dy>32&&performance.now()-t0<220)))volverCatalogo();
- else{panel.animate([{transform:panel.style.transform||'none'},{transform:'none'}],dur(160));panel.style.transform=''}
-};
+const zona=panel.querySelector('.ficha-scroll');
+function ajustarGestos(){
+    zona.classList.toggle('con-desborde',zona.scrollHeight>zona.clientHeight+1);
+}
+const cambios=new ResizeObserver(ajustarGestos);
+[...zona.children,zona].forEach(el=>cambios.observe(el));
+
+panel.addEventListener('pointerdown', e=>{
+    if(cerrando || !e.isPrimary || e.button!==0 || e.target.closest('button,a,input,textarea,select'))return;
+    inicio={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),foto:carrusel.contains(e.target),eje:null};
+    try{panel.setPointerCapture(e.pointerId)}catch{}
+});
+panel.addEventListener('pointermove',e=>{
+    if(!inicio || inicio.id!==e.pointerId || cerrando)return;
+    const x=e.clientX-inicio.x,y=e.clientY-inicio.y;
+    if(!inicio.eje){
+        if(Math.max(Math.abs(x),Math.abs(y))<7)return;
+        inicio.eje=Math.abs(y)>Math.abs(x)?'y':'x';
+        if(inicio.eje==='x' && inicio.foto)carrusel.classList.add('arrastrando');
+    }
+    if(inicio.eje==='y'){
+        panel.style.transform='translateY('+Math.max(0,y)+'px)';
+    }else if(inicio.foto){
+        aplicarArrastre(x*.72);
+        const p=productos[productoActual];
+        precargarImagen(p.imagenes[fotoActual+(x<0?1:-1)]);
+    }
+});
+function finalizar(e){
+    if(!inicio || inicio.id!==e.pointerId)return;
+    const g=inicio;
+    inicio=null;
+    resetearArrastre();
+    const x=e.clientX-g.x,y=e.clientY-g.y;
+    if(e.type==='pointerup'){
+        if(g.eje==='y' && (y>75 || (y>32 && performance.now()-g.t<230))){
+            volverCatalogo();return;
+        }
+        if(g.eje==='x' && g.foto && Math.abs(x)>=24){
+            if(x<0)fotoSiguiente();else fotoAnterior();
+        }
+    }
+    if(g.eje==='y'&&!cerrando){
+        panel.animate([{transform:panel.style.transform||'none'},{transform:'none'}],dur(160));
+        panel.style.transform='';
+    }
+}
+for(const tipo of ['pointerup','pointercancel','lostpointercapture'])panel.addEventListener(tipo,finalizar);
 })();

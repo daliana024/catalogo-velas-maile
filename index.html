@@ -9,10 +9,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preload" as="image" href="imagenes/portada.webp" fetchpriority="high">
 <link rel="preconnect" href="https://wheowewslcmhbqchzjik.supabase.co" crossorigin>
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel='preload' as='image' href='vista-rapida/1788818480952-00aa66e7-9c0b-4dc4-ab32-3a43a92138a1.png.mini.webp'>
+<link rel='preload' as='image' href='vista-rapida/1792983726998-90472ca7-2e4b-4cba-bbb2-ab71ab2545d7.webp.mini.webp'>
+<script src="supabase-config.js?v=20260914-6"></script>
+<script>
+const opcionesMaile={headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,Accept:'application/json'},cache:'no-store'};
+const urlMaile=SUPABASE_URL+'/rest/v1/productos?select='+encodeURIComponent('id,titulo,precio,descripcion,etiquetas,imagenes,orden,posicion_x,posicion_y,created_at')+'&order=orden.asc,created_at.desc';
+const primeraCarga=fetch(urlMaile,opcionesMaile).catch(()=>null);
+</script>
+<script defer src="vista-rapida/archivos.js?v=10"></script>
+<script defer src="enlaces.js?v=11"></script>
+<script defer src="script.js?v=gestos-13"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilos.css?v=botanico-1">
-<link rel='stylesheet' href='coleccion.css?v=panel-12'></head>
+<link rel='stylesheet' href='coleccion.css?v=gestos-13'></head>
 
 <body>
 
@@ -112,5 +123,4 @@
 
 </div>
 
-<script src="supabase-config.js?v=20260914-6"></script>
-<script src="vista-rapida/archivos.js?v=10"></script><script src="enlaces.js?v=11"></script><script src="script.js?v=panel-12"></script></body></html>
+</body></html>
